@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">TreniLive</string>
+    <string name="app_name">Ritardo Treni</string>
     <string name="tab_stations">Stazioni</string>
     <string name="tab_trains">Treni</string>
     <string name="tab_info">Info</string>
@@ -10,6 +10,8 @@
     <string name="not_available">n.d.</string>
     <string name="delay_on_time">In orario</string>
     <string name="delay_minutes">+%1$d min</string>
+    <string name="delay_early">%1$d min</string>
+    <string name="arrived_with_delay">%1$s · %2$s</string>
     <string name="stations_title">Stazioni</string>
     <string name="station_search_hint">Cerca una stazione (es. Milano, Roma)</string>
     <string name="stations_intro">Tabellone partenze e arrivi con i ritardi in tempo reale.</string>
@@ -44,14 +46,24 @@
     <string name="train_from_origin">da %1$s</string>
     <string name="arrived">Arrivato</string>
     <string name="in_transit">In viaggio</string>
+    <string name="not_departed">Non ancora partito</string>
     <string name="last_detection">Ultimo rilevamento: %1$s alle %2$s</string>
     <string name="stop_cancelled">Fermata soppressa</string>
+    <string name="train_cancelled">Treno cancellato</string>
     <string name="stop_actual_scheduled">Effettiva %1$s · programmata %2$s</string>
     <string name="stop_scheduled">Programmata %1$s</string>
-    <string name="stop_arrival">Arrivo %1$s · programmato %2$s</string>
-    <string name="stop_departure">Partenza %1$s · programmata %2$s</string>
-    <string name="platforms_expected_actual">Binario atteso %1$s\nreale %2$s</string>
+    <string name="stop_arrival_planned">Arrivo programmato: %1$s</string>
+    <string name="stop_arrival_actual">Arrivo reale: %1$s</string>
+    <string name="stop_arrival_expected">Arrivo previsto: %1$s</string>
+    <string name="stop_departure_actual">Partenza reale: %1$s</string>
+    <string name="stop_departure_expected">Partenza prevista: %1$s</string>
+    <string name="stop_departure_planned">Partenza programmata: %1$s</string>
+    <string name="stop_departure_actual_pending">Partenza effettiva: --</string>
+    <string name="platforms_expected_actual">Binario atteso %1$s\nBinario reale %2$s</string>
     <string name="info_title">Info</string>
+    <string name="news_title">Notizie dalla rete</string>
+    <string name="changelog_title">Novità delle versioni</string>
+    <string name="news_empty">Nessuna notizia al momento.</string>
     <string name="note_trenitalia_title">Trenitalia (incluse Frecce, Intercity, Regionali)</string>
     <string name="note_trenitalia">Partenze, arrivi, ritardi per stazione e per treno con fermate e binari, dal servizio ViaggiaTreno di RFI.</string>
     <string name="note_trenord_title">Trenord</string>

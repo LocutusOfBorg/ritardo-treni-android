@@ -57,8 +57,6 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
 
-private val PassedColor = Color(0xFF9E9E9E)
-private val UpcomingColor = Color(0xFF66BB6A)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -107,9 +105,9 @@ private fun TrainMapContent(status: TrainStatus, locations: List<GeoPoint?>, onO
             RouteMap(status, located, states, lastIndex, focus)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            LegendDot(PassedColor)
+            LegendDot(PassedStopColor)
             Text(stringResource(R.string.map_legend_passed), style = MaterialTheme.typography.bodySmall)
-            LegendDot(UpcomingColor)
+            LegendDot(UpcomingStopColor)
             Text(stringResource(R.string.map_legend_upcoming), style = MaterialTheme.typography.bodySmall)
         }
         if (lastIndex >= 0) {
@@ -123,34 +121,16 @@ private fun TrainMapContent(status: TrainStatus, locations: List<GeoPoint?>, onO
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             status.stops.forEachIndexed { index, stop ->
-                Card(
-                    Modifier.fillMaxWidth().combinedClickable(
-                        enabled = locations.getOrNull(index) != null || stop.code != null,
-                        onClick = {
-                            if (locations.getOrNull(index) != null) focus = MapFocus(index, System.nanoTime())
-                        },
-                        onLongClick = { stop.code?.let { onOpenStation(Station(stop.station, it)) } },
-                    ),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stop.station, fontWeight = FontWeight.SemiBold)
-                            StopDetails(stop)
-                            if (locations.getOrNull(index) == null) {
-                                Text(
-                                    stringResource(R.string.map_no_position_stop),
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
-                            }
-                        }
-                        if (!stop.suppressed) DelayChip(states[index].delayMin, Modifier.width(96.dp))
-                    }
-                }
+                val located = locations.getOrNull(index) != null
+                StopCard(
+                    stop = stop,
+                    passed = states[index].passed,
+                    delayMin = states[index].delayMin,
+                    onClick = if (located) ({ focus = MapFocus(index, System.nanoTime()) }) else null,
+                    onLongClick = stop.code?.let { code -> { onOpenStation(Station(stop.station, code)) } },
+                    note = if (located) null else stringResource(R.string.map_no_position_stop),
+                    notDeparted = status.notDeparted,
+                )
             }
         }
     }
@@ -182,7 +162,7 @@ private fun RouteMap(
             located.zipWithNext().forEach { (from, to) ->
                 val line = Polyline(map).apply {
                     setPoints(listOf(OsmPoint(from.second.lat, from.second.lon), OsmPoint(to.second.lat, to.second.lon)))
-                    outlinePaint.color = colorArgb(if (states[to.first].passed) PassedColor else UpcomingColor)
+                    outlinePaint.color = colorArgb(if (states[to.first].passed) PassedStopColor else UpcomingStopColor)
                     outlinePaint.strokeWidth = 12f
                     // Only station markers should respond to taps; the route line has no info to show.
                     setOnClickListener { _, _, _ -> true }
@@ -194,8 +174,8 @@ private fun RouteMap(
                 val size = if (isLast) 40 else 26
                 val color = when {
                     isLast -> delayColor(states[index].delayMin)
-                    states[index].passed -> PassedColor
-                    else -> UpcomingColor
+                    states[index].passed -> PassedStopColor
+                    else -> UpcomingStopColor
                 }
                 map.overlays.add(
                     Marker(map).apply {

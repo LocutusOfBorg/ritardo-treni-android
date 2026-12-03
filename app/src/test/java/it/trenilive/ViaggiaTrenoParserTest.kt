@@ -4,8 +4,10 @@ import it.trenilive.api.operatorFor
 import it.trenilive.api.parseBoard
 import it.trenilive.api.parseItaloStations
 import it.trenilive.api.parseItaloTrain
+import it.trenilive.api.parseNews
 import it.trenilive.api.parseStationLocation
 import it.trenilive.api.parseStations
+import it.trenilive.api.parseTrainAutocomplete
 import it.trenilive.api.parseTrainSearch
 import it.trenilive.api.parseTrainStatus
 import it.trenilive.domain.GeoPoint
@@ -24,15 +26,38 @@ class ViaggiaTrenoParserTest {
     }
 
     @Test
-    fun parsesTrainSearchWithDashedOriginCode() {
+    fun parsesTrainSearchObjectFromJson() {
         val results = parseTrainSearch(
-            "25526 - MILANO CENTRALE - 03/12/26|25526-S01700-1796252400000\n",
+            """{"numeroTreno":25526,"codLocOrig":"S01700","descLocOrig":"MILANO CENTRALE",
+               "dataPartenza":"2026-12-03","millisDataPartenza":"1796252400000","corsa":"x"}""",
         )
         val r = results.single()
         assertEquals("25526", r.number)
         assertEquals("MILANO CENTRALE", r.origin)
         assertEquals("S01700", r.originCode)
+        assertEquals("03/12/26", r.date)
         assertEquals(1796252400000L, r.departureDateMillis)
+    }
+
+    @Test
+    fun parsesTrainSearchArrayAndBlankBody() {
+        val array = """[{"numeroTreno":1,"codLocOrig":"S01700","millisDataPartenza":"1"},
+            {"numeroTreno":1,"codLocOrig":"S01645","millisDataPartenza":"2"}]"""
+        assertEquals(2, parseTrainSearch(array).size)
+        assertTrue(parseTrainSearch("").isEmpty())
+        assertTrue(parseTrainSearch("   ").isEmpty())
+    }
+
+    @Test
+    fun parsesNewsNewestFirstAndSkipsBlankTitles() {
+        val news = parseNews(
+            """[{"id":1,"titolo":"Vecchia","data":1000,"testo":"a"},
+                {"id":2,"titolo":"  ","data":3000,"testo":"b"},
+                {"id":3,"titolo":"Nuova","data":2000,"testo":"c"}]""",
+        )
+        assertEquals(listOf("Nuova", "Vecchia"), news.map { it.title })
+        assertEquals(2000L, news.first().dateMillis)
+        assertTrue(parseNews("").isEmpty())
     }
 
     @Test
@@ -83,6 +108,44 @@ class ViaggiaTrenoParserTest {
         assertTrue(status.stops[1].suppressed)
         assertEquals(7, status.delayMin)
         assertEquals("FR", status.category)
+    }
+
+    @Test
+    fun trainStatusReadsNotDepartedAndFullName() {
+        val notYet = parseTrainStatus("""{"numeroTreno":9281,"categoria":"EC","compNumeroTreno":"EC FR 9281","nonPartito":true,"arrivato":false,"fermate":[]}""")
+        val running = parseTrainStatus("""{"numeroTreno":9281,"categoria":"EC","compNumeroTreno":"EC FR 9281","nonPartito":false,"arrivato":false,"fermate":[]}""")
+        assertTrue(notYet.notDeparted)
+        assertTrue(!running.notDeparted)
+        assertEquals("EC FR 9281", notYet.fullName)
+    }
+
+    @Test
+    fun trainAutocompleteListsEveryRunOfTheNumber() {
+        val runs = parseTrainAutocomplete(
+            "2014 - LAVENO MOMBELLO LAGO - 04/12/26|2014-S01747-1796338800000\n" +
+                "2014 - MILANO CENTRALE - 04/12/26|2014-S01700-1796338800000\n",
+        )
+        assertEquals(2, runs.size)
+        assertEquals("MILANO CENTRALE", runs[1].origin)
+        assertEquals("S01700", runs[1].originCode)
+        assertEquals(1796338800000L, runs[1].departureDateMillis)
+    }
+
+    @Test
+    fun stopFallsBackToTheTheoreticalTimesOfTheAndamentoJson() {
+        val status = parseTrainStatus(
+            """{"numeroTreno":2014,"fermate":[{"stazione":"LAVENO MOMBELLO LAGO","id":"S01747","arrivo_teorico":null,"partenza_teorica":1796338800000}]}""",
+        )
+        assertNull(status.stops.first().arrivalScheduledMillis)
+        assertEquals(1796338800000L, status.stops.first().departureScheduledMillis)
+    }
+
+    @Test
+    fun trainStatusFlagsCancelledRunsFromSubtitle() {
+        val cancelled = parseTrainStatus("""{"numeroTreno":1955,"subTitle":"Treno cancellato","fermate":[]}""")
+        val diverted = parseTrainStatus("""{"numeroTreno":1955,"subTitle":"Percorso deviato con fermate straordinarie","fermate":[]}""")
+        assertTrue(cancelled.cancelled)
+        assertTrue(!diverted.cancelled)
     }
 
     @Test
@@ -140,6 +203,16 @@ class ViaggiaTrenoParserTest {
         )
         assertTrue(board[0].done)
         assertEquals(false, board[1].done)
+    }
+
+    @Test
+    fun marksCancelledBoardEntriesFromProvvedimento() {
+        val board = parseBoard(
+            """[{"numeroTreno":"2123","categoriaDescrizione":"REG","provvedimento":1,"codiceCliente":63},
+                {"numeroTreno":"2124","categoriaDescrizione":"REG","provvedimento":0,"codiceCliente":63}]""",
+        )
+        assertTrue(board[0].cancelled)
+        assertEquals(false, board[1].cancelled)
     }
 
     @Test

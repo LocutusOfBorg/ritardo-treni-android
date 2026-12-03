@@ -83,6 +83,7 @@ fun TrainsScreen(
             onValueChange = onQueryChange,
             label = { Text(stringResource(R.string.train_search_hint)) },
             singleLine = true,
+            colors = searchFieldColors(),
             modifier = Modifier.fillMaxWidth(),
         )
         Text(
@@ -203,18 +204,44 @@ private fun TrainStatusContent(status: TrainStatus, onOpenStation: (Station) -> 
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        "${status.category} ${status.number} · ${status.operator}",
+                        "${status.fullName ?: "${status.category} ${status.number}"} · ${status.operator}",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                     )
                     Text("${status.origin ?: "-"} → ${status.destination ?: "-"}", style = MaterialTheme.typography.bodyMedium)
+                    if (status.cancelled) {
+                        Text(
+                            stringResource(R.string.train_cancelled),
+                            color = MaterialTheme.colorScheme.error,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
                     OutlinedButton(onClick = onOpenMap) { Text(stringResource(R.string.open_map)) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         DelayChip(status.delayMin)
+                        val stateText = when {
+                            status.notDeparted -> R.string.not_departed
+                            status.arrived -> R.string.arrived
+                            else -> R.string.in_transit
+                        }
                         Text(
-                            if (status.arrived) "  " + stringResource(R.string.arrived) else "  " + stringResource(R.string.in_transit),
+                            "  " + stringResource(stateText),
                             modifier = Modifier.padding(start = 8.dp),
                         )
+                    }
+                    val scheduled = status.scheduledMillis
+                    if (scheduled != null && status.stops.isEmpty()) {
+                        Text(
+                            stringResource(
+                                R.string.stop_actual_scheduled,
+                                formatTime(scheduled + (status.delayMin ?: 0) * 60_000L),
+                                formatTime(scheduled),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    status.platform?.let {
+                        Text(stringResource(R.string.platform_label, it), style = MaterialTheme.typography.bodySmall)
                     }
                     val last = status.lastStation
                     if (last != null) {
@@ -240,40 +267,14 @@ private fun TrainStatusContent(status: TrainStatus, onOpenStation: (Station) -> 
             }
         }
         itemsIndexed(status.stops) { index, stop ->
-            StopRow(stop, states[index].passed, states[index].delayMin, onOpenStation)
-        }
-    }
-}
-
-@Composable
-private fun StopRow(stop: TrainStop, done: Boolean, delayMin: Int?, onOpenStation: (Station) -> Unit) {
-    val code = stop.code
-    Card(
-        Modifier.fillMaxWidth().let { m ->
-            if (code != null) m.clickable { onOpenStation(Station(stop.station, code)) } else m
-        },
-        colors = if (done) {
-            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-        } else {
-            CardDefaults.cardColors(containerColor = UpcomingStopContainer, contentColor = UpcomingStopContent)
-        },
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stop.station,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (stop.suppressed) Color(0xFFC62828) else Color.Unspecified,
-                )
-                StopDetails(stop)
-            }
-            if (!stop.suppressed) {
-                DelayChip(delayMin, Modifier.width(96.dp))
-            }
+            val code = stop.code
+            StopCard(
+                stop = stop,
+                passed = states[index].passed,
+                delayMin = states[index].delayMin,
+                onClick = code?.let { { onOpenStation(Station(stop.station, it)) } },
+                notDeparted = status.notDeparted,
+            )
         }
     }
 }

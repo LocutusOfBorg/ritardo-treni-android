@@ -31,6 +31,8 @@ data class BoardEntry(
     val platform: String?,
     /** True once the train has already departed (or arrived, for arrival boards). */
     val done: Boolean = false,
+    /** True when ViaggiaTreno's `provvedimento` is 1, which matches "Treno cancellato" on the train status. */
+    val cancelled: Boolean = false,
 )
 
 /** Identifies a train well enough to request its status. Italo trains use [ITALO_ORIGIN] and no date. */
@@ -40,6 +42,9 @@ data class TrainRef(val number: String, val originCode: String, val departureMil
 /** A train the user opened, kept in the Recent list. */
 @Serializable
 data class RecentTrain(val ref: TrainRef)
+
+/** A network notice from ViaggiaTreno's "Trenitalia informa" feed. */
+data class NewsItem(val title: String, val dateMillis: Long?, val text: String)
 
 data class TrainSearchResult(
     val number: String,
@@ -76,6 +81,15 @@ data class TrainStatus(
     val lastDetectionMillis: Long?,
     val arrived: Boolean,
     val stops: List<TrainStop>,
+    /** True when ViaggiaTreno's `nonPartito` says the train has not left its origin yet. */
+    val notDeparted: Boolean = false,
+    /** Full name from ViaggiaTreno's `compNumeroTreno`, e.g. "EC FR 9281". Null when not provided. */
+    val fullName: String? = null,
+    /** True when ViaggiaTreno's `subTitle` says the run was cancelled ("Treno cancellato"). */
+    val cancelled: Boolean = false,
+    /** Scheduled time at the station the status was read from (Italo board fallback only). */
+    val scheduledMillis: Long? = null,
+    val platform: String? = null,
 )
 
 /** Filter groups for train types. */

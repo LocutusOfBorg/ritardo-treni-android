@@ -64,10 +64,15 @@ fun parseItaloTrain(text: String, day: Date = Date()): TrainStatus? {
     val done = schedule.array("StazioniFerme").map { it.jsonObject }
     val pending = schedule.array("StazioniNonFerme").map { it.jsonObject }
     val departure = (schedule["StazionePartenza"] as? JsonObject)?.let { listOf(it) }.orEmpty()
+    val originCode = departure.firstOrNull()?.str("LocationCode")
+    val reachedCodes = done.mapNotNull { it.str("LocationCode") }.toSet()
     val stops = (departure + done + pending)
         .distinctBy { it.str("LocationCode") }
         .sortedBy { it.int("StationNumber") ?: 0 }
-        .map { italoStop(it, day) }
+        .map { o ->
+            val code = o.str("LocationCode")
+            italoStop(o, day, origin = code == originCode, reached = code in reachedCodes)
+        }
 
     return TrainStatus(
         number = schedule.str("TrainNumber").orEmpty(),
@@ -83,9 +88,18 @@ fun parseItaloTrain(text: String, day: Date = Date()): TrainStatus? {
     )
 }
 
-private fun italoStop(o: JsonObject, day: Date): TrainStop {
-    val scheduled = italoTimeMillis(o.str("EstimatedArrivalTime") ?: o.str("EstimatedDepartureTime"), day)
-    val actual = italoTimeMillis(o.str("ActualArrivalTime") ?: o.str("ActualDepartureTime"), day)
+/**
+ * Italo fills the actual fields of stops not reached yet with predictions, and the origin's arrival and the
+ * terminus' departure with a placeholder "01:00". Only reached stops therefore keep their actual times, and
+ * the origin keeps only its departure, so passed stops and delays are not invented.
+ */
+private fun italoStop(o: JsonObject, day: Date, origin: Boolean, reached: Boolean): TrainStop {
+    val arrivalScheduled = if (origin) null else italoTimeMillis(o.str("EstimatedArrivalTime"), day)
+    val arrivalActual = if (reached && !origin) italoTimeMillis(o.str("ActualArrivalTime"), day) else null
+    val departureScheduled = if (origin || reached) italoTimeMillis(o.str("EstimatedDepartureTime"), day) else null
+    val departureActual = if (origin || reached) italoTimeMillis(o.str("ActualDepartureTime"), day) else null
+    val scheduled = arrivalScheduled ?: departureScheduled
+    val actual = arrivalActual ?: departureActual
     return TrainStop(
         station = o.str("LocationDescription").orEmpty(),
         code = o.str("LocationCode")?.let { ITALO_STATION_PREFIX + it },
@@ -96,10 +110,10 @@ private fun italoStop(o: JsonObject, day: Date): TrainStop {
         platformScheduled = null,
         platformActual = o.str("ActualArrivalPlatform"),
         suppressed = false,
-        arrivalScheduledMillis = italoTimeMillis(o.str("EstimatedArrivalTime"), day),
-        arrivalActualMillis = italoTimeMillis(o.str("ActualArrivalTime"), day),
-        departureScheduledMillis = italoTimeMillis(o.str("EstimatedDepartureTime"), day),
-        departureActualMillis = italoTimeMillis(o.str("ActualDepartureTime"), day),
+        arrivalScheduledMillis = arrivalScheduled,
+        arrivalActualMillis = arrivalActual,
+        departureScheduledMillis = departureScheduled,
+        departureActualMillis = departureActual,
     )
 }
 

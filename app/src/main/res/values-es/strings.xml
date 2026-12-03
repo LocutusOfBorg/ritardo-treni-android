@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">TreniLive</string>
+    <string name="app_name">Ritardo Treni</string>
     <string name="tab_stations">Estaciones</string>
     <string name="tab_trains">Trenes</string>
     <string name="tab_info">Info</string>
@@ -10,6 +10,8 @@
     <string name="not_available">n.d.</string>
     <string name="delay_on_time">A tiempo</string>
     <string name="delay_minutes">+%1$d min</string>
+    <string name="delay_early">%1$d min</string>
+    <string name="arrived_with_delay">%1$s · %2$s</string>
     <string name="stations_title">Estaciones</string>
     <string name="station_search_hint">Busca una estación (p. ej. Milán, Roma)</string>
     <string name="stations_intro">Paneles de salidas y llegadas con retrasos en directo.</string>
@@ -44,14 +46,24 @@
     <string name="train_from_origin">desde %1$s</string>
     <string name="arrived">Llegado</string>
     <string name="in_transit">En trayecto</string>
+    <string name="not_departed">Aún no ha salido</string>
     <string name="last_detection">Última detección: %1$s a las %2$s</string>
     <string name="stop_cancelled">Parada suprimida</string>
+    <string name="train_cancelled">Tren cancelado</string>
     <string name="stop_actual_scheduled">Real %1$s · previsto %2$s</string>
     <string name="stop_scheduled">Previsto %1$s</string>
-    <string name="stop_arrival">Llegada %1$s · previsto %2$s</string>
-    <string name="stop_departure">Salida %1$s · previsto %2$s</string>
-    <string name="platforms_expected_actual">Andén previsto %1$s\nreal %2$s</string>
+    <string name="stop_arrival_planned">Llegada programada: %1$s</string>
+    <string name="stop_arrival_actual">Llegada real: %1$s</string>
+    <string name="stop_arrival_expected">Llegada prevista: %1$s</string>
+    <string name="stop_departure_actual">Salida real: %1$s</string>
+    <string name="stop_departure_expected">Salida estimada: %1$s</string>
+    <string name="stop_departure_planned">Salida prevista: %1$s</string>
+    <string name="stop_departure_actual_pending">Salida real: --</string>
+    <string name="platforms_expected_actual">Andén previsto %1$s\nAndén real %2$s</string>
     <string name="info_title">Info</string>
+    <string name="news_title">Noticias de la red</string>
+    <string name="changelog_title">Novedades de la versión</string>
+    <string name="news_empty">No hay noticias por el momento.</string>
     <string name="note_trenitalia_title">Trenitalia (incl. Frecce, Intercity, Regional)</string>
     <string name="note_trenitalia">Salidas, llegadas y retrasos por estación y por tren, con paradas y andenes, del servicio ViaggiaTreno de RFI.</string>
     <string name="note_trenord_title">Trenord</string>

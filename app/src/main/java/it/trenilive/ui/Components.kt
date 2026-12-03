@@ -1,15 +1,26 @@
 package it.trenilive.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -77,8 +88,22 @@ fun AutoRefresh(onTick: () -> Unit) {
     }
 }
 
+/** White search fields stand out on the green background, so they read as places to type. */
+@Composable
+fun searchFieldColors() = OutlinedTextFieldDefaults.colors(
+    focusedContainerColor = Color.White,
+    unfocusedContainerColor = Color.White,
+    focusedTextColor = Color(0xFF1B3A1E),
+    unfocusedTextColor = Color(0xFF1B3A1E),
+    focusedBorderColor = Color(0xFFC8E6C9),
+    unfocusedBorderColor = Color(0xFFC8E6C9),
+    focusedLabelColor = Color(0xFF2E7D32),
+    unfocusedLabelColor = Color(0xFF2E7D32),
+    cursorColor = Color(0xFF1B5E20),
+)
+
 fun delayColor(delayMin: Int?): Color = when {
-    delayMin == null -> Color(0xFF757575)
+    delayMin == null -> Color(0xFFA5D6A7)
     delayMin <= 0 -> Color(0xFF2E7D32)
     delayMin < 6 -> Color(0xFFF9A825)
     delayMin < 15 -> Color(0xFFEF6C00)
@@ -96,43 +121,114 @@ private val timeFormat = SimpleDateFormat("HH:mm", Locale.ITALY).apply {
     timeZone = TimeZone.getTimeZone("Europe/Rome")
 }
 
-/** Background of stops not yet reached. Dark text keeps them readable in both themes. */
-val UpcomingStopContainer = Color(0xFFC8E6C9)
-val UpcomingStopContent = Color(0xFF1B3A1E)
+/** Colours of passed and upcoming stops, shared by the map markers and the stop cards. */
+val PassedStopColor = Color(0xFFA5D6A7)
+val UpcomingStopColor = Color(0xFFFFB300)
+
+/** A stop in a route list, with a dot in the same colour as its map marker. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun StopCard(
+    stop: TrainStop,
+    passed: Boolean,
+    delayMin: Int?,
+    onClick: (() -> Unit)?,
+    onLongClick: (() -> Unit)? = null,
+    note: String? = null,
+    notDeparted: Boolean = false,
+) {
+    Card(
+        Modifier.fillMaxWidth().combinedClickable(
+            enabled = onClick != null || onLongClick != null,
+            onClick = { onClick?.invoke() },
+            onLongClick = onLongClick,
+        ),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Box(
+                Modifier.padding(end = 10.dp).size(12.dp)
+                    .background(if (passed) PassedStopColor else UpcomingStopColor, CircleShape),
+            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stop.station,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (stop.suppressed) Color(0xFFC62828) else Color.Unspecified,
+                )
+                StopDetails(stop, notDeparted, delayMin)
+                if (note != null) Text(note, style = MaterialTheme.typography.bodySmall)
+            }
+            if (!stop.suppressed) DelayChip(delayMin, modifier = Modifier.width(96.dp))
+        }
+    }
+}
 
 fun formatTime(millis: Long?): String = millis?.let { timeFormat.format(Date(it)) } ?: "--:--"
 
+private val dateFormat = SimpleDateFormat("EEE dd/MM", Locale.getDefault())
+
+/** Departure date of a train run, or null when unknown (Italo trains carry no date). */
+fun formatDate(millis: Long?): String? = millis?.takeIf { it > 0 }?.let { dateFormat.format(Date(it)) }
+
 /**
  * Time and platform lines for one stop. Arrival and departure are shown separately when ViaggiaTreno or Italo
- * provides them; otherwise the single scheduled/actual time is shown.
+ * provides them; otherwise the single scheduled/actual time is shown. Before the train leaves its origin,
+ * the departure has no actual time yet, so only the scheduled one is shown.
  */
 @Composable
-fun StopDetails(stop: TrainStop) {
+fun StopDetails(stop: TrainStop, notDeparted: Boolean = false, delayMin: Int? = null) {
     if (stop.suppressed) {
         Text(stringResource(R.string.stop_cancelled), style = MaterialTheme.typography.bodySmall)
         return
     }
     val hasArrival = stop.arrivalScheduledMillis != null || stop.arrivalActualMillis != null
     val hasDeparture = stop.departureScheduledMillis != null || stop.departureActualMillis != null
+    // Upcoming times are shifted by the current delay, so they show the expected time.
+    fun expected(scheduled: Long?): Long? = scheduled?.let { it + (delayMin ?: 0) * 60_000L }
     if (hasArrival) {
         Text(
-            stringResource(
-                R.string.stop_arrival,
-                formatTime(stop.arrivalActualMillis ?: stop.arrivalScheduledMillis),
-                formatTime(stop.arrivalScheduledMillis),
-            ),
+            stringResource(R.string.stop_arrival_planned, formatTime(stop.arrivalScheduledMillis)),
             style = MaterialTheme.typography.bodySmall,
         )
+        if (stop.arrivalActualMillis != null) {
+            Text(
+                stringResource(R.string.stop_arrival_actual, formatTime(stop.arrivalActualMillis)),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        } else {
+            Text(
+                stringResource(R.string.stop_arrival_expected, formatTime(expected(stop.arrivalScheduledMillis))),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
     }
-    if (hasDeparture) {
+    if (hasDeparture && notDeparted) {
         Text(
-            stringResource(
-                R.string.stop_departure,
-                formatTime(stop.departureActualMillis ?: stop.departureScheduledMillis),
-                formatTime(stop.departureScheduledMillis),
-            ),
+            stringResource(R.string.stop_departure_planned, formatTime(stop.departureScheduledMillis)),
             style = MaterialTheme.typography.bodySmall,
         )
+        Text(stringResource(R.string.stop_departure_actual_pending), style = MaterialTheme.typography.bodySmall)
+    } else if (hasDeparture) {
+        Text(
+            stringResource(R.string.stop_departure_planned, formatTime(stop.departureScheduledMillis)),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        if (stop.departureActualMillis != null) {
+            Text(
+                stringResource(R.string.stop_departure_actual, formatTime(stop.departureActualMillis)),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        } else {
+            Text(
+                stringResource(R.string.stop_departure_expected, formatTime(expected(stop.departureScheduledMillis))),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
     }
     if (!hasArrival && !hasDeparture) {
         Text(
@@ -158,14 +254,18 @@ fun StopDetails(stop: TrainStop) {
 }
 
 @Composable
-fun DelayChip(delayMin: Int?, modifier: Modifier = Modifier) {
+fun DelayChip(delayMin: Int?, arrived: Boolean = false, modifier: Modifier = Modifier) {
+    val delay = when {
+        arrived && delayMin != null && delayMin < 0 -> stringResource(R.string.delay_early, delayMin)
+        else -> delayText(delayMin)
+    }
     Surface(
         color = delayColor(delayMin),
         shape = MaterialTheme.shapes.small,
         modifier = modifier,
     ) {
         Text(
-            text = delayText(delayMin),
+            text = if (arrived) stringResource(R.string.arrived_with_delay, stringResource(R.string.arrived), delay) else delay,
             color = Color.White,
             fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.labelLarge,

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">TreniLive</string>
+    <string name="app_name">Ritardo Treni</string>
     <string name="tab_stations">Bahnhöfe</string>
     <string name="tab_trains">Züge</string>
     <string name="tab_info">Info</string>
@@ -10,6 +10,8 @@
     <string name="not_available">k. A.</string>
     <string name="delay_on_time">Pünktlich</string>
     <string name="delay_minutes">+%1$d Min.</string>
+    <string name="delay_early">%1$d Min.</string>
+    <string name="arrived_with_delay">%1$s · %2$s</string>
     <string name="stations_title">Bahnhöfe</string>
     <string name="station_search_hint">Bahnhof suchen (z. B. Mailand, Rom)</string>
     <string name="stations_intro">Abfahrts- und Ankunftstafeln mit Live-Verspätungen.</string>
@@ -44,14 +46,24 @@
     <string name="train_from_origin">ab %1$s</string>
     <string name="arrived">Angekommen</string>
     <string name="in_transit">Unterwegs</string>
+    <string name="not_departed">Noch nicht abgefahren</string>
     <string name="last_detection">Letzte Erfassung: %1$s um %2$s</string>
     <string name="stop_cancelled">Halt entfallen</string>
+    <string name="train_cancelled">Zug fällt aus</string>
     <string name="stop_actual_scheduled">Ist %1$s · Plan %2$s</string>
     <string name="stop_scheduled">Plan %1$s</string>
-    <string name="stop_arrival">Ankunft %1$s · Plan %2$s</string>
-    <string name="stop_departure">Abfahrt %1$s · Plan %2$s</string>
-    <string name="platforms_expected_actual">Gleis geplant %1$s\ntatsächlich %2$s</string>
+    <string name="stop_arrival_planned">Planmäßige Ankunft: %1$s</string>
+    <string name="stop_arrival_actual">Tatsächliche Ankunft: %1$s</string>
+    <string name="stop_arrival_expected">Voraussichtliche Ankunft: %1$s</string>
+    <string name="stop_departure_actual">Tatsächliche Abfahrt: %1$s</string>
+    <string name="stop_departure_expected">Voraussichtliche Abfahrt: %1$s</string>
+    <string name="stop_departure_planned">Planmäßige Abfahrt: %1$s</string>
+    <string name="stop_departure_actual_pending">Tatsächliche Abfahrt: --</string>
+    <string name="platforms_expected_actual">Gleis geplant %1$s\nGleis tatsächlich %2$s</string>
     <string name="info_title">Info</string>
+    <string name="news_title">Netznachrichten</string>
+    <string name="changelog_title">Änderungsprotokoll</string>
+    <string name="news_empty">Im Moment keine Nachrichten.</string>
     <string name="note_trenitalia_title">Trenitalia (inkl. Frecce, Intercity, Regional)</string>
     <string name="note_trenitalia">Abfahrten, Ankünfte und Verspätungen nach Bahnhof und nach Zug, mit Halten und Gleisen, aus dem ViaggiaTreno-Dienst von RFI.</string>
     <string name="note_trenord_title">Trenord</string>

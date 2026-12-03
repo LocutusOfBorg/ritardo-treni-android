@@ -47,6 +47,7 @@ fun MonitorScreen(
     trains: List<TrainRef>,
     stations: List<Station>,
     onRemoveTrain: (TrainRef) -> Unit,
+    onOpenTrain: (TrainRef) -> Unit,
 ) {
     var target by remember { mutableStateOf<Station?>(null) }
     var onlyDelayed by remember { mutableStateOf(false) }
@@ -143,7 +144,7 @@ fun MonitorScreen(
                             monitored,
                             chosen,
                             eta,
-                            onClick = { pendingRemove = monitored },
+                            onClick = { onOpenTrain(monitored.ref) },
                             onLongClick = { pendingRemove = monitored },
                         )
                     }
@@ -174,11 +175,11 @@ private fun MonitorCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    if (status != null) "${status.category} ${status.number}" else stringResource(R.string.train_title, monitored.ref.number),
+                    if (status != null) (status.fullName ?: "${status.category} ${status.number}") else stringResource(R.string.train_title, monitored.ref.number),
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleMedium,
                 )
-                DelayChip(status?.delayMin)
+                DelayChip(status?.delayMin, arrived = status?.arrived == true)
             }
             if (status == null) {
                 Text(
@@ -187,6 +188,17 @@ private fun MonitorCard(
                     style = MaterialTheme.typography.bodySmall,
                 )
                 return@Column
+            }
+            formatDate(monitored.ref.departureMillis)?.let { date ->
+                Text(date, style = MaterialTheme.typography.bodySmall)
+            }
+            if (status.cancelled) {
+                Text(
+                    stringResource(R.string.train_cancelled),
+                    color = MaterialTheme.colorScheme.error,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
             status.lastStation?.let { last ->
                 Text(

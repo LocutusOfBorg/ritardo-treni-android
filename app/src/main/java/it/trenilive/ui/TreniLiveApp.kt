@@ -41,6 +41,7 @@ import it.trenilive.api.TreniRepository
 import it.trenilive.data.AppPrefs
 import it.trenilive.domain.RecentTrain
 import it.trenilive.domain.Station
+import it.trenilive.domain.NewsItem
 import it.trenilive.domain.TrainRef
 
 private enum class Tab(val labelRes: Int) {
@@ -66,6 +67,7 @@ fun TreniLiveApp(repo: TreniRepository = remember { TreniRepository() }) {
     var tabIndex by rememberSaveable { mutableIntStateOf(0) }
     var stationQuery by rememberSaveable { mutableStateOf("") }
     var trainQuery by rememberSaveable { mutableStateOf("") }
+    var boardArrivals by rememberSaveable { mutableStateOf(false) }
     val history = remember { mutableStateListOf<Detail>() }
     val recents = remember { mutableStateListOf<RecentTrain>().apply { addAll(prefs.recentTrains()) } }
     val recentStations = remember { mutableStateListOf<Station>().apply { addAll(prefs.recentStations()) } }
@@ -122,6 +124,7 @@ fun TreniLiveApp(repo: TreniRepository = remember { TreniRepository() }) {
         recentStations.add(0, station)
         while (recentStations.size > MAX_RECENTS) recentStations.removeAt(recentStations.lastIndex)
         prefs.saveRecentStations(recentStations.toList())
+        boardArrivals = false
         open(Detail.Board(station))
     }
 
@@ -170,6 +173,8 @@ fun TreniLiveApp(repo: TreniRepository = remember { TreniRepository() }) {
                     onToggleFavourite = { toggleFavouriteStation(detail.station) },
                     monitoredTrains = favouriteTrains.toList(),
                     onMonitorTrain = ::toggleFavouriteTrain,
+                    arrivals = boardArrivals,
+                    onArrivalsChange = { boardArrivals = it },
                     onBack = ::back,
                     onOpenTrain = { open(Detail.Train(it)) },
                 )
@@ -200,8 +205,10 @@ fun TreniLiveApp(repo: TreniRepository = remember { TreniRepository() }) {
                         trains = favouriteTrains.toList(),
                         stations = favouriteStations.toList(),
                         onRemoveTrain = ::toggleFavouriteTrain,
+                        onOpenTrain = { open(Detail.Train(it)) },
                     )
                     Tab.INFO -> InfoScreen(
+                        repo = repo,
                         onLanguageChange = { tag ->
                             prefs.setLanguage(tag)
                             (context as? ComponentActivity)?.recreate()
@@ -227,9 +234,27 @@ private val LANGUAGES = listOf(
     "de" to "Deutsch",
 )
 
+@Composable
+private fun NewsCard(item: NewsItem) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Card(Modifier.fillMaxWidth().clickable { expanded = !expanded }) {
+        Column(Modifier.padding(16.dp)) {
+            formatDate(item.dateMillis)?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall)
+            }
+            Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (expanded && item.text.isNotEmpty()) {
+                Spacer(Modifier.height(4.dp))
+                Text(item.text, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun InfoScreen(
+    repo: TreniRepository,
     onLanguageChange: (String) -> Unit,
     refreshMinutes: Int,
     onRefreshChange: (Int) -> Unit,
@@ -239,6 +264,7 @@ private fun InfoScreen(
     val appVersion = remember {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
     }
+    val news = rememberLoad { repo.news() }
     val notes = listOf(
         stringResource(R.string.note_trenitalia_title) to stringResource(R.string.note_trenitalia),
         stringResource(R.string.note_trenord_title) to stringResource(R.string.note_trenord),
@@ -277,12 +303,33 @@ private fun InfoScreen(
                 }
             }
         }
+        item {
+            Text(stringResource(R.string.news_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        }
+        when (val state = news) {
+            Load.Loading -> item { CenteredProgress() }
+            is Load.Failed -> item { ErrorText(state.message) }
+            is Load.Ok -> if (state.value.isEmpty()) {
+                item { Text(stringResource(R.string.news_empty), style = MaterialTheme.typography.bodyMedium) }
+            } else {
+                items(state.value) { NewsCard(it) }
+            }
+        }
         items(notes) { note ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
                     Text(note.first, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
                     Text(note.second, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(stringResource(R.string.changelog_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(stringResource(R.string.changelog_text), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }

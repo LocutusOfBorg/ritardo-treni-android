@@ -2,6 +2,7 @@ package it.trenilive.api
 
 import it.trenilive.domain.BoardEntry
 import it.trenilive.domain.GeoPoint
+import it.trenilive.domain.NewsItem
 import it.trenilive.domain.Station
 import it.trenilive.domain.TrainSearchResult
 import it.trenilive.domain.TrainStatus
@@ -29,11 +30,20 @@ class ViaggiaTrenoApi(private val client: OkHttpClient = defaultClient()) {
     suspend fun board(stationCode: String, arrival: Boolean, at: Date = Date()): List<BoardEntry> =
         parseBoard(get(if (arrival) "arrivi" else "partenze", stationCode, boardDate(at)), arrival)
 
-    suspend fun trainStatus(originCode: String, number: String, departureMillis: Long): TrainStatus =
-        parseTrainStatus(get("andamentoTreno", originCode, number, departureMillis.toString()))
+    suspend fun trainStatus(originCode: String, number: String, departureMillis: Long): TrainStatus {
+        val text = get("andamentoTreno", originCode, number, departureMillis.toString())
+        // ViaggiaTreno answers 204 with no body when the run is no longer available, e.g. a saved favourite from a past day.
+        check(text.isNotBlank()) { "ViaggiaTreno: nessun dato per questa corsa (la data potrebbe essere passata)" }
+        return parseTrainStatus(text)
+    }
 
-    suspend fun searchTrain(number: String): List<TrainSearchResult> =
-        parseTrainSearch(get("cercaNumeroTrenoTrenoAutocomplete", number.trim()))
+    suspend fun searchTrain(number: String): List<TrainSearchResult> {
+        val runs = parseTrainAutocomplete(get("cercaNumeroTrenoTrenoAutocomplete", number.trim()))
+        return runs.ifEmpty { parseTrainSearch(get("cercaNumeroTreno", number.trim())) }
+    }
+
+    /** Network notices, in Italian: the feed is only published in Italian. */
+    suspend fun news(): List<NewsItem> = parseNews(get("news", "0", "it"))
 
     suspend fun stationLocation(code: String): GeoPoint? =
         parseStationLocation(get("dettaglioStazione", code, "1"))

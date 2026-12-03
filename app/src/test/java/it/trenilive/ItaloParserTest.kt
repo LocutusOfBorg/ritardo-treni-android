@@ -1,0 +1,64 @@
+package it.trenilive
+
+import it.trenilive.api.parseItaloTrain
+import it.trenilive.domain.stopStates
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.util.Calendar
+import java.util.Date
+import java.util.TimeZone
+
+class ItaloParserTest {
+    private val day = Calendar.getInstance(TimeZone.getTimeZone("Europe/Rome")).apply {
+        set(2026, Calendar.DECEMBER, 4, 0, 0, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.time
+
+    /** Shaped like a real RicercaTrenoService response: origin delayed 49 min, Napoli and Roma Termini reached. */
+    private val json = """
+        {"IsEmpty":false,"TrainSchedule":{"TrainNumber":"9916",
+        "DepartureStationDescription":"Salerno","ArrivalStationDescription":"Torino Porta Nuova",
+        "Distruption":{"DelayAmount":49},
+        "StazionePartenza":{"LocationCode":"SAL","LocationDescription":"Salerno","StationNumber":0,
+            "EstimatedDepartureTime":"06:20","ActualDepartureTime":"07:09",
+            "EstimatedArrivalTime":"01:00","ActualArrivalTime":"01:00"},
+        "StazioniFerme":[
+            {"LocationCode":"NAC","LocationDescription":"Napoli","StationNumber":1,
+             "EstimatedArrivalTime":"06:58","ActualArrivalTime":"07:33",
+             "EstimatedDepartureTime":"07:20","ActualDepartureTime":"07:55"},
+            {"LocationCode":"RMT","LocationDescription":"Roma Termini","StationNumber":2,
+             "EstimatedArrivalTime":"08:30","ActualArrivalTime":"09:19",
+             "EstimatedDepartureTime":"08:40","ActualDepartureTime":"09:29"}],
+        "StazioniNonFerme":[
+            {"LocationCode":"TOP","LocationDescription":"Torino Porta Nuova","StationNumber":3,
+             "EstimatedArrivalTime":"13:30","ActualArrivalTime":"14:19",
+             "EstimatedDepartureTime":"01:00","ActualDepartureTime":"01:00"}]}}
+    """.trimIndent()
+
+    @Test
+    fun originKeepsItsRealDelayAndNoPlaceholderArrival() {
+        val origin = parseItaloTrain(json, day)!!.stops.first()
+        assertNull(origin.arrivalScheduledMillis)
+        assertEquals(49, origin.delayMin)
+    }
+
+    @Test
+    fun onlyReachedStopsHaveActualTimes() {
+        val stops = parseItaloTrain(json, day)!!.stops
+        val terminus = stops.last()
+        assertNull(terminus.actualMillis)
+        assertNull(terminus.departureScheduledMillis)
+        assertTrue(stops[1].actualMillis != null)
+    }
+
+    @Test
+    fun upcomingStopsAreNotPassed() {
+        val status = parseItaloTrain(json, day)!!
+        val passed = status.stopStates().map { it.passed }
+        assertEquals(listOf(true, true, true, false), passed)
+        assertFalse(status.arrived)
+    }
+}

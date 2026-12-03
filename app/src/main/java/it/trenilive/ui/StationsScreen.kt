@@ -99,6 +99,7 @@ fun StationSearchScreen(
             onValueChange = onQueryChange,
             label = { Text(stringResource(R.string.station_search_hint)) },
             singleLine = true,
+            colors = searchFieldColors(),
             modifier = Modifier.fillMaxWidth(),
         )
         Text(
@@ -197,12 +198,13 @@ fun StationBoardScreen(
     onToggleFavourite: () -> Unit,
     monitoredTrains: List<TrainRef>,
     onMonitorTrain: (TrainRef) -> Unit,
+    arrivals: Boolean,
+    onArrivalsChange: (Boolean) -> Unit,
     onBack: () -> Unit,
     onOpenTrain: (TrainRef) -> Unit,
 ) {
     var refreshKey by remember { mutableStateOf(0) }
     AutoRefresh { refreshKey++ }
-    var arrivals by remember { mutableStateOf(false) }
     var typeFilter by remember { mutableStateOf<TrainType?>(null) }
     var pendingMonitor by remember { mutableStateOf<BoardEntry?>(null) }
     val board = rememberLoad(station.code, arrivals, refresh = refreshKey) { repo.stationBoard(station, arrivals) }
@@ -232,8 +234,8 @@ fun StationBoardScreen(
             onToggleFavourite = onToggleFavourite,
         )
         TabRow(selectedTabIndex = if (arrivals) 1 else 0) {
-            Tab(selected = !arrivals, onClick = { arrivals = false }, text = { Text(stringResource(R.string.departures)) })
-            Tab(selected = arrivals, onClick = { arrivals = true }, text = { Text(stringResource(R.string.arrivals)) })
+            Tab(selected = !arrivals, onClick = { onArrivalsChange(false) }, text = { Text(stringResource(R.string.departures)) })
+            Tab(selected = arrivals, onClick = { onArrivalsChange(true) }, text = { Text(stringResource(R.string.arrivals)) })
         }
         when (val b = board) {
             Load.Loading -> CenteredProgress()
@@ -328,17 +330,20 @@ private fun DepartureCard(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(formatTime(entry.scheduledMillis), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                val scheduled = entry.scheduledMillis
+                if (entry.arrival && !entry.done && !entry.cancelled && scheduled != null) {
                     Text(
-                        "${entry.category} ${entry.trainNumber} · ${entry.operator}",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Text(
-                        if (monitored) "★" else "☆",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(start = 8.dp).clickable(onClick = onToggleMonitor),
+                        stringResource(
+                            R.string.stop_arrival_expected,
+                            formatTime(scheduled + (entry.delayMin ?: 0) * 60_000L),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
                     )
                 }
+                Text(
+                    "${entry.category} ${entry.trainNumber} · ${entry.operator}",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
                 Text(
                     (if (entry.arrival) stringResource(R.string.from_station, entry.counterpart ?: "-")
                     else stringResource(R.string.to_station, entry.counterpart ?: "-")) +
@@ -346,7 +351,22 @@ private fun DepartureCard(
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
-            DelayChip(entry.delayMin)
+            Column(horizontalAlignment = Alignment.End) {
+                if (entry.cancelled) {
+                    Text(
+                        stringResource(R.string.train_cancelled),
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Bold,
+                    )
+                } else {
+                    DelayChip(entry.delayMin, arrived = entry.arrival && entry.done)
+                }
+                Text(
+                    if (monitored) "★" else "☆",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(top = 4.dp).clickable(onClick = onToggleMonitor),
+                )
+            }
         }
     }
 }

@@ -2,6 +2,7 @@ package it.trenilive.api
 
 import it.trenilive.domain.BoardEntry
 import it.trenilive.domain.GeoPoint
+import it.trenilive.domain.NewsItem
 import it.trenilive.domain.Station
 import it.trenilive.domain.TrainSearchResult
 import it.trenilive.domain.TrainStatus
@@ -44,27 +45,70 @@ fun parseStations(text: String): List<Station> = text.lineSequence()
     .toList()
 
 /**
- * Parses the `cercaNumeroTrenoTrenoAutocomplete` response, e.g.
- * `25526 - MILANO CENTRALE - 03/12/26|25526-S01700-1796252400000`.
+ * Parses the `cercaNumeroTrenoTrenoAutocomplete/{number}` response: one run per line, in the form
+ * `2014 - MILANO CENTRALE - 04/12/26|2014-S01700-1796338800000`. Unlike `cercaNumeroTreno`, it lists every run.
  */
-fun parseTrainSearch(text: String): List<TrainSearchResult> = text.lineSequence()
+fun parseTrainAutocomplete(text: String): List<TrainSearchResult> = text.lineSequence()
     .map { it.trim() }
     .filter { it.contains('|') }
     .mapNotNull { line ->
-        val (head, tail) = line.split('|', limit = 2)
-        val tailParts = tail.split('-')
-        if (tailParts.size < 3) return@mapNotNull null
-        val millis = tailParts.last().toLongOrNull() ?: return@mapNotNull null
-        val headParts = head.split(" - ")
+        val (label, value) = line.split('|', limit = 2)
+        val labelParts = label.split(" - ")
+        val valueParts = value.trim().split('-')
+        if (labelParts.size < 3 || valueParts.size < 3) return@mapNotNull null
         TrainSearchResult(
-            number = tailParts.first().trim(),
-            origin = headParts.getOrNull(1)?.trim().orEmpty(),
-            date = headParts.getOrNull(2)?.trim().orEmpty(),
-            originCode = tailParts.subList(1, tailParts.size - 1).joinToString("-").trim(),
-            departureDateMillis = millis,
+            number = valueParts[0].trim(),
+            origin = labelParts[1].trim(),
+            date = labelParts[2].trim(),
+            originCode = valueParts[1].trim(),
+            departureDateMillis = valueParts.last().trim().toLongOrNull() ?: return@mapNotNull null,
         )
     }
     .toList()
+
+/**
+ * Parses the `cercaNumeroTreno/{number}` JSON: one run object, or an array of them.
+ * An empty body means ViaggiaTreno knows no run for the number.
+ */
+fun parseTrainSearch(text: String): List<TrainSearchResult> {
+    if (text.isBlank()) return emptyList()
+    val runs = when (val element = json.parseToJsonElement(text)) {
+        is JsonArray -> element.map { it.jsonObject }
+        is JsonObject -> listOf(element)
+        else -> emptyList()
+    }
+    return runs.mapNotNull { run ->
+        val number = run.str("numeroTreno")?.trim() ?: return@mapNotNull null
+        val originCode = run.str("codLocOrig")?.trim() ?: return@mapNotNull null
+        val millis = run.str("millisDataPartenza")?.toLongOrNull() ?: return@mapNotNull null
+        TrainSearchResult(
+            number = number,
+            origin = run.str("descLocOrig")?.trim().orEmpty(),
+            date = formatIsoDate(run.str("dataPartenza")),
+            originCode = originCode,
+            departureDateMillis = millis,
+        )
+    }
+}
+
+/** Turns `2026-12-04` into `04/12/26`, the format shown for train runs. */
+private fun formatIsoDate(iso: String?): String {
+    val parts = iso?.split('-') ?: return ""
+    if (parts.size != 3) return ""
+    return "${parts[2]}/${parts[1]}/${parts[0].takeLast(2)}"
+}
+
+/** Parses the `news/0/{language}` JSON array of network notices, newest first. */
+fun parseNews(text: String): List<NewsItem> {
+    if (text.isBlank()) return emptyList()
+    return json.parseToJsonElement(text).jsonArray
+        .mapNotNull { element ->
+            val item = element.jsonObject
+            val title = item.str("titolo")?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            NewsItem(title = title, dateMillis = item.long("data"), text = item.str("testo")?.trim().orEmpty())
+        }
+        .sortedByDescending { it.dateMillis ?: 0L }
+}
 
 /** Parses the `partenze/{station}/{date}` or `arrivi/{station}/{date}` JSON array. */
 fun parseBoard(text: String, arrival: Boolean = false): List<BoardEntry> = json.parseToJsonElement(text).jsonArray
@@ -88,6 +132,7 @@ fun parseBoard(text: String, arrival: Boolean = false): List<BoardEntry> = json.
                 o.str("binarioEffettivoPartenzaDescrizione") ?: o.str("binarioProgrammatoPartenzaDescrizione")
             },
             done = if (arrival) o.bool("arrivato") == true else o.bool("nonPartito") == false,
+            cancelled = o.int("provvedimento") == 1,
         )
     }
 
@@ -107,7 +152,10 @@ fun parseTrainStatus(text: String): TrainStatus {
         lastStation = o.str("stazioneUltimoRilevamento"),
         lastDetectionMillis = o.long("oraUltimoRilevamento"),
         arrived = o.bool("arrivato") ?: false,
+        notDeparted = o.bool("nonPartito") == true,
+        fullName = o.str("compNumeroTreno")?.trim()?.takeIf { it.isNotEmpty() },
         stops = (regular + suppressed).sortedBy { it.first }.map { it.second },
+        cancelled = o.str("subTitle")?.contains("cancellat", ignoreCase = true) == true,
     )
 }
 
@@ -126,9 +174,9 @@ private fun parseStop(element: JsonElement, suppressed: Boolean): Pair<Int, Trai
         platformActual = o.str("binarioEffettivoPartenzaDescrizione")
             ?: o.str("binarioEffettivoArrivoDescrizione"),
         suppressed = suppressed,
-        arrivalScheduledMillis = o.long("orarioArrivo"),
+        arrivalScheduledMillis = o.long("orarioArrivo") ?: o.long("arrivo_teorico"),
         arrivalActualMillis = o.long("arrivoReale"),
-        departureScheduledMillis = o.long("orarioPartenza"),
+        departureScheduledMillis = o.long("orarioPartenza") ?: o.long("partenza_teorica"),
         departureActualMillis = o.long("partenzaReale"),
     )
     return (o.int("progressivo") ?: 0) to stop

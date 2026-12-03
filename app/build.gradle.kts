@@ -7,19 +7,38 @@ plugins {
 
 android {
     namespace = "it.trenilive"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
-        applicationId = "it.trenilive"
+        applicationId = "it.ritardotreni"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        targetSdk = 36
+        versionCode = 18
+        versionName = "0.15"
+    }
+
+    signingConfigs {
+        create("release") {
+            // Credentials live in ~/.gradle/gradle.properties, outside the repository.
+            if (project.hasProperty("ritardoStoreFile")) {
+                storeFile = file(project.property("ritardoStoreFile") as String)
+                storePassword = project.property("ritardoStorePassword") as String
+                keyAlias = project.property("ritardoKeyAlias") as String
+                keyPassword = project.property("ritardoKeyPassword") as String
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
+            // Packages native symbol tables in the bundle so Play can symbolicate native crashes.
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
+            if (project.hasProperty("ritardoStoreFile")) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

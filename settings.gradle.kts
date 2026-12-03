@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "TreniLive"
+rootProject.name = "RitardoTreni"
 include(":app")
