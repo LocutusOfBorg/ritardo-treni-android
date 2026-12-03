@@ -1,0 +1,302 @@
+package it.trenilive.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.activity.ComponentActivity
+import it.trenilive.R
+import it.trenilive.api.TreniRepository
+import it.trenilive.data.AppPrefs
+import it.trenilive.domain.RecentTrain
+import it.trenilive.domain.Station
+import it.trenilive.domain.TrainRef
+
+private enum class Tab(val labelRes: Int) {
+    STATIONS(R.string.tab_stations),
+    TRAINS(R.string.tab_trains),
+    MONITOR(R.string.tab_monitor),
+    INFO(R.string.tab_info),
+}
+
+/** A screen pushed on top of the bottom-tab root. */
+private sealed interface Detail {
+    data class Board(val station: Station) : Detail
+    data class Train(val ref: TrainRef) : Detail
+    data class Map(val ref: TrainRef) : Detail
+}
+
+private const val MAX_RECENTS = 10
+
+@Composable
+fun TreniLiveApp(repo: TreniRepository = remember { TreniRepository() }) {
+    val context = LocalContext.current
+    val prefs = remember { AppPrefs(context) }
+    var tabIndex by rememberSaveable { mutableIntStateOf(0) }
+    var stationQuery by rememberSaveable { mutableStateOf("") }
+    var trainQuery by rememberSaveable { mutableStateOf("") }
+    val history = remember { mutableStateListOf<Detail>() }
+    val recents = remember { mutableStateListOf<RecentTrain>().apply { addAll(prefs.recentTrains()) } }
+    val recentStations = remember { mutableStateListOf<Station>().apply { addAll(prefs.recentStations()) } }
+    val favouriteStations = remember { mutableStateListOf<Station>().apply { addAll(prefs.favouriteStations()) } }
+    val favouriteTrains = remember { mutableStateListOf<TrainRef>().apply { addAll(prefs.favouriteTrains()) } }
+    val tab = Tab.entries[tabIndex]
+    var refreshMinutes by remember { mutableIntStateOf(prefs.refreshMinutes()) }
+    fun toggleFavouriteStation(station: Station) {
+        if (!favouriteStations.remove(station)) favouriteStations.add(0, station)
+        prefs.saveFavouriteStations(favouriteStations.toList())
+    }
+
+    fun toggleFavouriteTrain(ref: TrainRef) {
+        if (!favouriteTrains.remove(ref)) favouriteTrains.add(0, ref)
+        prefs.saveFavouriteTrains(favouriteTrains.toList())
+    }
+
+    fun removeRecentTrain(ref: TrainRef) {
+        recents.remove(RecentTrain(ref))
+        prefs.saveRecentTrains(recents.toList())
+    }
+
+    fun clearRecentTrains() {
+        recents.clear()
+        prefs.saveRecentTrains(emptyList())
+    }
+
+    fun clearRecentStations() {
+        recentStations.clear()
+        prefs.saveRecentStations(emptyList())
+    }
+
+    fun removeRecentStation(station: Station) {
+        recentStations.remove(station)
+        prefs.saveRecentStations(recentStations.toList())
+    }
+
+    fun open(detail: Detail) {
+        history.add(detail)
+        if (detail is Detail.Train) {
+            val recent = RecentTrain(detail.ref)
+            recents.remove(recent)
+            recents.add(0, recent)
+            while (recents.size > MAX_RECENTS) recents.removeAt(recents.lastIndex)
+            prefs.saveRecentTrains(recents.toList())
+        }
+    }
+    fun back() {
+        history.removeLastOrNull()
+    }
+
+    fun pickStation(station: Station) {
+        recentStations.remove(station)
+        recentStations.add(0, station)
+        while (recentStations.size > MAX_RECENTS) recentStations.removeAt(recentStations.lastIndex)
+        prefs.saveRecentStations(recentStations.toList())
+        open(Detail.Board(station))
+    }
+
+    BackHandler(enabled = history.isNotEmpty()) { back() }
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                Tab.entries.forEachIndexed { index, t ->
+                    val label = stringResource(t.labelRes)
+                    NavigationBarItem(
+                        selected = index == tabIndex,
+                        onClick = {
+                            history.clear()
+                            tabIndex = index
+                        },
+                        icon = { Text(label.first().toString(), fontWeight = FontWeight.Bold) },
+                        label = { Text(label) },
+                    )
+                }
+            }
+        },
+    ) { padding ->
+        Column(Modifier.padding(padding).fillMaxSize()) {
+            CompositionLocalProvider(LocalRefreshMinutes provides refreshMinutes) {
+            when (val detail = history.lastOrNull()) {
+                is Detail.Train -> TrainDetailScreen(
+                    repo,
+                    detail.ref,
+                    isFavourite = favouriteTrains.contains(detail.ref),
+                    onToggleFavourite = { toggleFavouriteTrain(detail.ref) },
+                    onBack = ::back,
+                    onOpenStation = { open(Detail.Board(it)) },
+                    onOpenMap = { open(Detail.Map(detail.ref)) },
+                )
+                    is Detail.Map -> TrainMapScreen(
+                        repo,
+                        detail.ref,
+                        onBack = ::back,
+                        onOpenStation = { open(Detail.Board(it)) },
+                    )
+                is Detail.Board -> StationBoardScreen(
+                    repo,
+                    detail.station,
+                    isFavourite = favouriteStations.contains(detail.station),
+                    onToggleFavourite = { toggleFavouriteStation(detail.station) },
+                    monitoredTrains = favouriteTrains.toList(),
+                    onMonitorTrain = ::toggleFavouriteTrain,
+                    onBack = ::back,
+                    onOpenTrain = { open(Detail.Train(it)) },
+                )
+                null -> when (tab) {
+                    Tab.STATIONS -> StationSearchScreen(
+                        repo,
+                        query = stationQuery,
+                        onQueryChange = { stationQuery = it },
+                        recentStations = recentStations.toList(),
+                        favouriteStations = favouriteStations.toList(),
+                        onPick = ::pickStation,
+                        onRemoveRecent = ::removeRecentStation,
+                        onRemoveFavourite = ::toggleFavouriteStation,
+                        onClearRecent = ::clearRecentStations,
+                    )
+                    Tab.TRAINS -> TrainsScreen(
+                        repo,
+                        query = trainQuery,
+                        onQueryChange = { trainQuery = it },
+                        recents = recents.toList(),
+                        favourites = favouriteTrains.toList(),
+                        onOpenTrain = { open(Detail.Train(it)) },
+                        onRemoveRecent = ::removeRecentTrain,
+                        onClearRecents = ::clearRecentTrains,
+                    )
+                    Tab.MONITOR -> MonitorScreen(
+                        repo,
+                        trains = favouriteTrains.toList(),
+                        stations = favouriteStations.toList(),
+                        onRemoveTrain = ::toggleFavouriteTrain,
+                    )
+                    Tab.INFO -> InfoScreen(
+                        onLanguageChange = { tag ->
+                            prefs.setLanguage(tag)
+                            (context as? ComponentActivity)?.recreate()
+                        },
+                        refreshMinutes = refreshMinutes,
+                        onRefreshChange = { minutes ->
+                            refreshMinutes = minutes
+                            prefs.setRefreshMinutes(minutes)
+                        },
+                    )
+                }
+            }
+            }
+        }
+    }
+}
+
+private val LANGUAGES = listOf(
+    "it" to "Italiano",
+    "en" to "English",
+    "fr" to "Français",
+    "es" to "Español",
+    "de" to "Deutsch",
+)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun InfoScreen(
+    onLanguageChange: (String) -> Unit,
+    refreshMinutes: Int,
+    onRefreshChange: (Int) -> Unit,
+) {
+    val context = LocalContext.current
+    val current = AppPrefs(context).language()
+    val appVersion = remember {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
+    }
+    val notes = listOf(
+        stringResource(R.string.note_trenitalia_title) to stringResource(R.string.note_trenitalia),
+        stringResource(R.string.note_trenord_title) to stringResource(R.string.note_trenord),
+        stringResource(R.string.note_italo_title) to stringResource(R.string.note_italo),
+        stringResource(R.string.note_source_title) to stringResource(R.string.note_source),
+    )
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item { ScreenHeader(stringResource(R.string.info_title)) }
+        item {
+            Text(stringResource(R.string.language_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                LANGUAGES.forEach { (tag, name) ->
+                    FilterChip(
+                        selected = tag == current,
+                        onClick = { if (tag != current) onLanguageChange(tag) },
+                        label = { Text(name, maxLines = 1) },
+                    )
+                }
+            }
+        }
+        item {
+            Text(stringResource(R.string.refresh_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                AppPrefs.REFRESH_OPTIONS.forEach { minutes ->
+                    FilterChip(
+                        selected = minutes == refreshMinutes,
+                        onClick = { onRefreshChange(minutes) },
+                        label = {
+                            Text(
+                                if (minutes == 0) stringResource(R.string.refresh_off)
+                                else stringResource(R.string.refresh_minutes, minutes),
+                                maxLines = 1,
+                            )
+                        },
+                    )
+                }
+            }
+        }
+        items(notes) { note ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(note.first, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(note.second, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+        item {
+            Text(
+                stringResource(R.string.made_by),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            Text(
+                stringResource(R.string.app_version, appVersion),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
+            )
+        }
+    }
+}

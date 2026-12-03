@@ -1,0 +1,130 @@
+package it.trenilive.domain
+
+import kotlinx.serialization.Serializable
+
+/** Origin code used for Italo trains, which come from Italo's own API rather than ViaggiaTreno. */
+const val ITALO_ORIGIN = "ITALO"
+
+/** Prefixes Italo station codes so they are not mistaken for ViaggiaTreno codes. */
+const val ITALO_STATION_PREFIX = "ITALO:"
+
+@Serializable
+data class Station(val name: String, val code: String)
+
+data class GeoPoint(val lat: Double, val lon: Double) {
+    /** Rough bounding box of Italy. Points outside it are bad data, such as 0,0, and would stretch the map. */
+    fun isInItaly(): Boolean = lat in 35.0..48.5 && lon in 6.0..19.0
+}
+
+/** One row of a station board. Times are epoch milliseconds. */
+data class BoardEntry(
+    val trainNumber: String,
+    val category: String,
+    val operator: String,
+    /** Destination for departures, origin for arrivals. */
+    val counterpart: String?,
+    val arrival: Boolean,
+    val originCode: String?,
+    val departureDateMillis: Long?,
+    val scheduledMillis: Long?,
+    val delayMin: Int?,
+    val platform: String?,
+    /** True once the train has already departed (or arrived, for arrival boards). */
+    val done: Boolean = false,
+)
+
+/** Identifies a train well enough to request its status. Italo trains use [ITALO_ORIGIN] and no date. */
+@Serializable
+data class TrainRef(val number: String, val originCode: String, val departureMillis: Long)
+
+/** A train the user opened, kept in the Recent list. */
+@Serializable
+data class RecentTrain(val ref: TrainRef)
+
+data class TrainSearchResult(
+    val number: String,
+    val origin: String,
+    val date: String,
+    val originCode: String,
+    val departureDateMillis: Long,
+)
+
+data class TrainStop(
+    val station: String,
+    val code: String?,
+    val kind: String,
+    val scheduledMillis: Long?,
+    val actualMillis: Long?,
+    val delayMin: Int?,
+    val platformScheduled: String?,
+    val platformActual: String?,
+    val suppressed: Boolean,
+    val arrivalScheduledMillis: Long? = null,
+    val arrivalActualMillis: Long? = null,
+    val departureScheduledMillis: Long? = null,
+    val departureActualMillis: Long? = null,
+)
+
+data class TrainStatus(
+    val number: String,
+    val category: String,
+    val operator: String,
+    val origin: String?,
+    val destination: String?,
+    val delayMin: Int?,
+    val lastStation: String?,
+    val lastDetectionMillis: Long?,
+    val arrived: Boolean,
+    val stops: List<TrainStop>,
+)
+
+/** Filter groups for train types. */
+enum class TrainType { REGIONAL, INTERCITY, HIGH_SPEED, ITALO, OTHER }
+
+/** Groups a ViaggiaTreno category (REG, IC, EC, FR...) or an Italo train into a [TrainType]. */
+fun trainTypeOf(category: String, operator: String): TrainType {
+    val c = category.trim().uppercase()
+    return when {
+        operator == "Italo" -> TrainType.ITALO
+        c in HIGH_SPEED_CATEGORIES -> TrainType.HIGH_SPEED
+        c in INTERCITY_CATEGORIES -> TrainType.INTERCITY
+        c.startsWith("REG") || c in REGIONAL_CATEGORIES -> TrainType.REGIONAL
+        else -> TrainType.OTHER
+    }
+}
+
+private val HIGH_SPEED_CATEGORIES = setOf("FR", "FA", "FB", "AV")
+private val INTERCITY_CATEGORIES = setOf("IC", "EC", "ICN", "EN")
+private val REGIONAL_CATEGORIES = setOf("RV", "R", "RE", "LEC", "S")
+
+/** Whether a stop is already passed, and the delay to show for it. */
+data class StopState(val passed: Boolean, val delayMin: Int?)
+
+/**
+ * Upcoming stops carry no real delay yet (the API reports 0), so they inherit the delay
+ * at the last checkpoint, falling back to the train's overall delay.
+ */
+fun TrainStatus.stopStates(): List<StopState> {
+    val lastIndex = stops.indexOfLast { it.station == lastStation }
+    val checkpointDelay = stops.getOrNull(lastIndex)?.delayMin ?: delayMin
+    return stops.mapIndexed { index, stop ->
+        val passed = arrived || stop.actualMillis != null || index <= lastIndex
+        StopState(passed, if (passed) stop.delayMin else checkpointDelay)
+    }
+}
+
+/** When a train is expected at a given station, with the delay that applies there. */
+data class StationEta(val passed: Boolean, val delayMin: Int?, val expectedMillis: Long?)
+
+/** Null when the train does not stop at [station]. */
+fun TrainStatus.etaAt(station: Station): StationEta? {
+    val index = stops.indexOfFirst { stop ->
+        (stop.code != null && stop.code == station.code) || stop.station.equals(station.name, ignoreCase = true)
+    }
+    if (index < 0) return null
+    val stop = stops[index]
+    val state = stopStates()[index]
+    val expected = stop.actualMillis
+        ?: stop.scheduledMillis?.let { it + (state.delayMin ?: 0) * 60_000L }
+    return StationEta(state.passed, state.delayMin, expected)
+}

@@ -1,0 +1,368 @@
+package it.trenilive.ui
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import it.trenilive.R
+import it.trenilive.api.TreniRepository
+import it.trenilive.domain.BoardEntry
+import it.trenilive.domain.ITALO_ORIGIN
+import it.trenilive.domain.Station
+import it.trenilive.domain.TrainRef
+import it.trenilive.domain.TrainType
+import it.trenilive.domain.trainTypeOf
+import kotlinx.coroutines.delay
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun StationSearchScreen(
+    repo: TreniRepository,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    recentStations: List<Station>,
+    favouriteStations: List<Station>,
+    onPick: (Station) -> Unit,
+    onRemoveRecent: (Station) -> Unit,
+    onRemoveFavourite: (Station) -> Unit,
+    onClearRecent: () -> Unit,
+) {
+    val trimmed = query.trim()
+    var pendingRemove by remember { mutableStateOf<Station?>(null) }
+    var pendingUnfavourite by remember { mutableStateOf<Station?>(null) }
+    val results = rememberLoad(trimmed) {
+        if (trimmed.length < 2) {
+            emptyList<Station>()
+        } else {
+            delay(300)
+            repo.searchStations(trimmed)
+        }
+    }
+
+    pendingRemove?.let { station ->
+        ConfirmRemoveDialog(
+            title = stringResource(R.string.remove_recent_title),
+            text = stringResource(R.string.remove_recent_text, station.name),
+            onConfirm = {
+                onRemoveRecent(station)
+                pendingRemove = null
+            },
+            onDismiss = { pendingRemove = null },
+        )
+    }
+
+    pendingUnfavourite?.let { station ->
+        ConfirmRemoveDialog(
+            title = stringResource(R.string.remove_favourite_title),
+            text = stringResource(R.string.remove_favourite_text, station.name),
+            onConfirm = {
+                onRemoveFavourite(station)
+                pendingUnfavourite = null
+            },
+            onDismiss = { pendingUnfavourite = null },
+        )
+    }
+
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        ScreenHeader(stringResource(R.string.stations_title))
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            label = { Text(stringResource(R.string.station_search_hint)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            stringResource(R.string.stations_intro),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
+        )
+        when (val r = results) {
+            Load.Loading -> CenteredProgress()
+            is Load.Failed -> ErrorText(r.message)
+            is Load.Ok -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (trimmed.isEmpty() && favouriteStations.isNotEmpty()) {
+                    item {
+                        Text(
+                            stringResource(R.string.favourites_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    items(favouriteStations) { s ->
+                        Card(
+                            Modifier.fillMaxWidth().combinedClickable(
+                                onClick = { onPick(s) },
+                                onLongClick = { pendingUnfavourite = s },
+                            ),
+                        ) {
+                            Text(s.name, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(16.dp))
+                        }
+                    }
+                }
+                if (trimmed.isEmpty() && recentStations.isNotEmpty()) {
+                    item {
+                        RecentHeader(
+                            title = stringResource(R.string.recent_stations),
+                            onClear = onClearRecent,
+                        )
+                    }
+                    items(recentStations) { s ->
+                        Card(
+                            Modifier.fillMaxWidth().combinedClickable(
+                                onClick = { onPick(s) },
+                                onLongClick = { pendingRemove = s },
+                            ),
+                        ) {
+                            Text(s.name, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(16.dp))
+                        }
+                    }
+                }
+                items(r.value) { s ->
+                    Card(Modifier.fillMaxWidth().clickable { onPick(s) }) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text(s.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                stringResource(R.string.station_code, s.code),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ConfirmRemoveDialog(title: String, text: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(text) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.remove)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+fun RecentHeader(title: String, onClear: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.recent_hint), style = MaterialTheme.typography.bodySmall)
+        }
+        TextButton(onClick = onClear) { Text(stringResource(R.string.clear_history)) }
+    }
+}
+
+@Composable
+fun StationBoardScreen(
+    repo: TreniRepository,
+    station: Station,
+    isFavourite: Boolean,
+    onToggleFavourite: () -> Unit,
+    monitoredTrains: List<TrainRef>,
+    onMonitorTrain: (TrainRef) -> Unit,
+    onBack: () -> Unit,
+    onOpenTrain: (TrainRef) -> Unit,
+) {
+    var refreshKey by remember { mutableStateOf(0) }
+    AutoRefresh { refreshKey++ }
+    var arrivals by remember { mutableStateOf(false) }
+    var typeFilter by remember { mutableStateOf<TrainType?>(null) }
+    var pendingMonitor by remember { mutableStateOf<BoardEntry?>(null) }
+    val board = rememberLoad(station.code, arrivals, refresh = refreshKey) { repo.stationBoard(station, arrivals) }
+
+    pendingMonitor?.let { entry ->
+        val ref = refOf(entry)
+        AlertDialog(
+            onDismissRequest = { pendingMonitor = null },
+            title = { Text(stringResource(R.string.board_monitor_title)) },
+            text = { Text(stringResource(R.string.board_monitor_text, entry.trainNumber)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (ref != null) onMonitorTrain(ref)
+                    pendingMonitor = null
+                }) { Text(stringResource(R.string.board_monitor_confirm)) }
+            },
+            dismissButton = { TextButton(onClick = { pendingMonitor = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        ScreenHeader(
+            station.name,
+            onBack = onBack,
+            onRefresh = { refreshKey++ },
+            isFavourite = isFavourite,
+            onToggleFavourite = onToggleFavourite,
+        )
+        TabRow(selectedTabIndex = if (arrivals) 1 else 0) {
+            Tab(selected = !arrivals, onClick = { arrivals = false }, text = { Text(stringResource(R.string.departures)) })
+            Tab(selected = arrivals, onClick = { arrivals = true }, text = { Text(stringResource(R.string.arrivals)) })
+        }
+        when (val b = board) {
+            Load.Loading -> CenteredProgress()
+            is Load.Failed -> ErrorText(b.message)
+            is Load.Ok -> if (b.value.isEmpty()) {
+                val empty = if (arrivals) R.string.no_arrivals else R.string.no_departures
+                Text(stringResource(empty), modifier = Modifier.padding(top = 16.dp))
+            } else {
+                val shown = b.value.filter { typeFilter == null || trainTypeOf(it.category, it.operator) == typeFilter }
+                TypeFilterRow(selected = typeFilter, onSelect = { typeFilter = it })
+                if (shown.isEmpty()) {
+                    Text(stringResource(R.string.no_matching_type), modifier = Modifier.padding(top = 16.dp))
+                }
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(top = 8.dp),
+                ) {
+                    items(shown) { entry ->
+                        DepartureCard(
+                            entry,
+                            monitored = refOf(entry)?.let { it in monitoredTrains } == true,
+                            onToggleMonitor = { refOf(entry)?.let(onMonitorTrain) },
+                            onClick = { refOf(entry)?.let(onOpenTrain) },
+                            onLongClick = {
+                                val ref = refOf(entry)
+                                if (ref != null && ref !in monitoredTrains) pendingMonitor = entry
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The train reference a board row opens and monitors, or null when its origin is unknown. */
+private fun refOf(entry: BoardEntry): TrainRef? {
+    val origin = entry.originCode ?: return null
+    return when {
+        origin == ITALO_ORIGIN -> TrainRef(entry.trainNumber, origin, 0L)
+        else -> entry.departureDateMillis?.let { TrainRef(entry.trainNumber, origin, it) }
+    }
+}
+
+@Composable
+private fun TypeFilterRow(selected: TrainType?, onSelect: (TrainType?) -> Unit) {
+    val options = listOf(
+        null to R.string.type_all,
+        TrainType.REGIONAL to R.string.type_regional,
+        TrainType.INTERCITY to R.string.type_intercity,
+        TrainType.HIGH_SPEED to R.string.type_high_speed,
+        TrainType.ITALO to R.string.type_italo,
+        TrainType.OTHER to R.string.type_other,
+    )
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(top = 8.dp),
+    ) {
+        items(options) { (type, label) ->
+            FilterChip(
+                selected = type == selected,
+                onClick = { onSelect(type) },
+                label = { Text(stringResource(label)) },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DepartureCard(
+    entry: BoardEntry,
+    monitored: Boolean,
+    onToggleMonitor: () -> Unit,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    Card(
+        Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick),
+        colors = CardDefaults.cardColors(
+            containerColor = if (entry.done) {
+                MaterialTheme.colorScheme.surfaceVariant
+            } else {
+                MaterialTheme.colorScheme.primaryContainer
+            },
+        ),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(formatTime(entry.scheduledMillis), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "${entry.category} ${entry.trainNumber} · ${entry.operator}",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        if (monitored) "★" else "☆",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(start = 8.dp).clickable(onClick = onToggleMonitor),
+                    )
+                }
+                Text(
+                    (if (entry.arrival) stringResource(R.string.from_station, entry.counterpart ?: "-")
+                    else stringResource(R.string.to_station, entry.counterpart ?: "-")) +
+                        (entry.platform?.let { " · " + stringResource(R.string.platform_label, it) } ?: ""),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            DelayChip(entry.delayMin)
+        }
+    }
+}
+
+@Composable
+fun CenteredProgress() {
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        CircularProgressIndicator()
+    }
+}
+
+@Composable
+fun ErrorText(message: String) {
+    Text(
+        stringResource(R.string.load_error, message.ifEmpty { stringResource(R.string.network_error) }),
+        color = MaterialTheme.colorScheme.error,
+        modifier = Modifier.padding(top = 16.dp),
+    )
+}

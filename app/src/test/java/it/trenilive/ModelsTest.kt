@@ -1,0 +1,61 @@
+package it.trenilive
+
+import it.trenilive.domain.Station
+import it.trenilive.domain.TrainStatus
+import it.trenilive.domain.TrainStop
+import it.trenilive.domain.TrainType
+import it.trenilive.domain.etaAt
+import it.trenilive.domain.trainTypeOf
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class ModelsTest {
+    private fun stop(name: String, code: String, scheduled: Long, actual: Long?, delay: Int?) = TrainStop(
+        station = name,
+        code = code,
+        kind = "",
+        scheduledMillis = scheduled,
+        actualMillis = actual,
+        delayMin = delay,
+        platformScheduled = null,
+        platformActual = null,
+        suppressed = false,
+    )
+
+    private val minute = 60_000L
+
+    @Test
+    fun italoIsDetectedByOperatorWhateverTheCategory() {
+        assertEquals(TrainType.ITALO, trainTypeOf("ITALO", "Italo"))
+        assertEquals(TrainType.HIGH_SPEED, trainTypeOf("FR", "Trenitalia"))
+        assertEquals(TrainType.REGIONAL, trainTypeOf("REG", "Trenord"))
+        assertEquals(TrainType.OTHER, trainTypeOf("XYZ", "Trenitalia"))
+    }
+
+    @Test
+    fun upcomingStopExpectedTimeUsesLastCheckpointDelay() {
+        val status = TrainStatus(
+            number = "9600", category = "REG", operator = "Trenitalia", origin = null, destination = null,
+            delayMin = 12, lastStation = "A", lastDetectionMillis = null, arrived = false,
+            stops = listOf(
+                stop("A", "S1", scheduled = 0, actual = 0, delay = 10),
+                stop("B", "S2", scheduled = 10 * minute, actual = null, delay = 0),
+            ),
+        )
+        val eta = status.etaAt(Station("B", "S2"))
+        assertEquals(false, eta?.passed)
+        assertEquals(10, eta?.delayMin)
+        assertEquals(20 * minute, eta?.expectedMillis)
+    }
+
+    @Test
+    fun unknownStationHasNoEta() {
+        val status = TrainStatus(
+            number = "9600", category = "REG", operator = "Trenitalia", origin = null, destination = null,
+            delayMin = 0, lastStation = null, lastDetectionMillis = null, arrived = false,
+            stops = listOf(stop("A", "S1", scheduled = 0, actual = null, delay = 0)),
+        )
+        assertNull(status.etaAt(Station("Z", "S9")))
+    }
+}

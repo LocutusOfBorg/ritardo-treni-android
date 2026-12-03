@@ -1,0 +1,279 @@
+package it.trenilive.ui
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import it.trenilive.R
+import it.trenilive.api.TreniRepository
+import it.trenilive.domain.RecentTrain
+import it.trenilive.domain.Station
+import it.trenilive.domain.TrainRef
+import it.trenilive.domain.TrainSearchResult
+import it.trenilive.domain.TrainStatus
+import it.trenilive.domain.TrainStop
+import it.trenilive.domain.stopStates
+import kotlinx.coroutines.delay
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun TrainsScreen(
+    repo: TreniRepository,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    recents: List<RecentTrain>,
+    favourites: List<TrainRef>,
+    onOpenTrain: (TrainRef) -> Unit,
+    onRemoveRecent: (TrainRef) -> Unit,
+    onClearRecents: () -> Unit,
+) {
+    val trimmed = query.trim()
+    var pendingRemove by remember { mutableStateOf<RecentTrain?>(null) }
+    val results = rememberLoad(trimmed) {
+        if (trimmed.isEmpty()) {
+            emptyList<TrainSearchResult>()
+        } else {
+            delay(300)
+            repo.findTrain(trimmed)
+        }
+    }
+
+    pendingRemove?.let { recent ->
+        ConfirmRemoveDialog(
+            title = stringResource(R.string.remove_recent_title),
+            text = stringResource(R.string.remove_recent_text, stringResource(R.string.train_title, recent.ref.number)),
+            onConfirm = {
+                onRemoveRecent(recent.ref)
+                pendingRemove = null
+            },
+            onDismiss = { pendingRemove = null },
+        )
+    }
+
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        ScreenHeader(stringResource(R.string.trains_title))
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            label = { Text(stringResource(R.string.train_search_hint)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            stringResource(R.string.trains_intro),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
+        )
+        when (val r = results) {
+            Load.Loading -> CenteredProgress()
+            is Load.Failed -> ErrorText(r.message)
+            is Load.Ok -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (trimmed.isEmpty() && favourites.isNotEmpty()) {
+                    item {
+                        Text(
+                            stringResource(R.string.favourites_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    items(favourites) { ref ->
+                        Card(Modifier.fillMaxWidth().clickable { onOpenTrain(ref) }) {
+                            Text(
+                                stringResource(R.string.train_title, ref.number),
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(16.dp),
+                            )
+                        }
+                    }
+                }
+                if (trimmed.isEmpty() && recents.isNotEmpty()) {
+                    item {
+                        RecentHeader(
+                            title = stringResource(R.string.recent_trains),
+                            onClear = onClearRecents,
+                        )
+                    }
+                    items(recents) { recent ->
+                        Card(
+                            Modifier.fillMaxWidth().combinedClickable(
+                                onClick = { onOpenTrain(recent.ref) },
+                                onLongClick = { pendingRemove = recent },
+                            ),
+                        ) {
+                            Text(
+                                stringResource(R.string.train_title, recent.ref.number),
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(16.dp),
+                            )
+                        }
+                    }
+                }
+                items(r.value) { result ->
+                    Card(
+                        Modifier.fillMaxWidth().clickable {
+                            onOpenTrain(TrainRef(result.number, result.originCode, result.departureDateMillis))
+                        },
+                    ) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text(
+                                stringResource(R.string.train_title, result.number),
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                listOfNotNull(
+                                    stringResource(R.string.train_from_origin, result.origin),
+                                    result.date.takeIf { it.isNotEmpty() },
+                                ).joinToString(" · "),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun TrainDetailScreen(
+    repo: TreniRepository,
+    ref: TrainRef,
+    isFavourite: Boolean,
+    onToggleFavourite: () -> Unit,
+    onBack: () -> Unit,
+    onOpenStation: (Station) -> Unit,
+    onOpenMap: () -> Unit,
+) {
+    var refreshKey by remember { mutableStateOf(0) }
+    AutoRefresh { refreshKey++ }
+    val status = rememberLoad(ref.number, ref.originCode, ref.departureMillis, refresh = refreshKey) {
+        repo.trainStatus(ref)
+    }
+
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        ScreenHeader(
+            stringResource(R.string.train_title, ref.number),
+            onBack = onBack,
+            onRefresh = { refreshKey++ },
+            isFavourite = isFavourite,
+            onToggleFavourite = onToggleFavourite,
+        )
+        when (val s = status) {
+            Load.Loading -> CenteredProgress()
+            is Load.Failed -> ErrorText(s.message)
+            is Load.Ok -> TrainStatusContent(s.value, onOpenStation, onOpenMap)
+        }
+    }
+}
+
+@Composable
+private fun TrainStatusContent(status: TrainStatus, onOpenStation: (Station) -> Unit, onOpenMap: () -> Unit) {
+    val states = status.stopStates()
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        "${status.category} ${status.number} · ${status.operator}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text("${status.origin ?: "-"} → ${status.destination ?: "-"}", style = MaterialTheme.typography.bodyMedium)
+                    OutlinedButton(onClick = onOpenMap) { Text(stringResource(R.string.open_map)) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        DelayChip(status.delayMin)
+                        Text(
+                            if (status.arrived) "  " + stringResource(R.string.arrived) else "  " + stringResource(R.string.in_transit),
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                    val last = status.lastStation
+                    if (last != null) {
+                        Text(
+                            stringResource(R.string.last_detection, last, formatTime(status.lastDetectionMillis)),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    if (status.arrived) {
+                        val arrivedStop = status.stops.lastOrNull { it.station == last } ?: status.stops.lastOrNull()
+                        if (arrivedStop != null) {
+                            Text(
+                                stringResource(
+                                    R.string.platforms_expected_actual,
+                                    arrivedStop.platformScheduled ?: stringResource(R.string.not_available),
+                                    arrivedStop.platformActual ?: stringResource(R.string.not_available),
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        itemsIndexed(status.stops) { index, stop ->
+            StopRow(stop, states[index].passed, states[index].delayMin, onOpenStation)
+        }
+    }
+}
+
+@Composable
+private fun StopRow(stop: TrainStop, done: Boolean, delayMin: Int?, onOpenStation: (Station) -> Unit) {
+    val code = stop.code
+    Card(
+        Modifier.fillMaxWidth().let { m ->
+            if (code != null) m.clickable { onOpenStation(Station(stop.station, code)) } else m
+        },
+        colors = if (done) {
+            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        } else {
+            CardDefaults.cardColors(containerColor = UpcomingStopContainer, contentColor = UpcomingStopContent)
+        },
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stop.station,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (stop.suppressed) Color(0xFFC62828) else Color.Unspecified,
+                )
+                StopDetails(stop)
+            }
+            if (!stop.suppressed) {
+                DelayChip(delayMin, Modifier.width(96.dp))
+            }
+        }
+    }
+}

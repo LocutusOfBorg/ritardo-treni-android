@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Frecciarossa-style high-speed train, side profile, nose to the right -->
+    <!-- White body with streamlined nose -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M22,44 Q22,38 28,38 L70,38 Q78,38 83,46 Q88,52 88,56 Q88,62 82,63 L28,64 Q22,64 22,58 Z" />
+    <!-- Red nose cap -->
+    <path
+        android:fillColor="#D32F2F"
+        android:pathData="M72,38 Q78,38 83,46 Q88,52 88,56 Q88,62 82,63 L76,63 Q82,58 82,53 Q82,46 72,38 Z" />
+    <!-- Red lower band -->
+    <path
+        android:fillColor="#D32F2F"
+        android:pathData="M22,57 L88,56 Q88,62 82,63 L28,64 Q22,64 22,58 Z" />
+    <!-- Dark window strip -->
+    <path
+        android:fillColor="#263238"
+        android:pathData="M28,44 L66,44 L66,50 L28,50 Z" />
+    <!-- Cab windscreen -->
+    <path
+        android:fillColor="#263238"
+        android:pathData="M70,44 L78,44 Q80,48 80,50 L70,50 Z" />
+    <!-- Bogies -->
+    <path
+        android:fillColor="#37474F"
+        android:pathData="M30,64 L44,64 L44,68 L30,68 Z" />
+    <path
+        android:fillColor="#37474F"
+        android:pathData="M62,64 L76,64 L76,68 L62,68 Z" />
+    <!-- Rail -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M24,72 L86,72 L86,74 L24,74 Z" />
+</vector>
