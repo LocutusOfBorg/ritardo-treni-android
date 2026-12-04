@@ -35,19 +35,41 @@ class TreniRepository(
         if (station.code.startsWith(ITALO_STATION_PREFIX)) {
             val italoStation = ItaloStation(station.name, station.code.removePrefix(ITALO_STATION_PREFIX))
             val board = italo.board(italoStation)
-            return (if (arrival) board.arrivals else board.departures).also { rememberItaloBoard(station.name, it) }
+            val entries = withItaloActuals(italoStation, if (arrival) board.arrivals else board.departures)
+            return entries.also { rememberItaloBoard(station.name, it) }
         }
         val base = viaggiaTreno.board(station.code, arrival)
+        val italoStation = runCatching { italo.findStation(station.name) }.getOrNull() ?: return base
         val italoEntries = runCatching {
-            italo.findStation(station.name)?.let { italo.board(it) }
-        }.getOrNull()?.let { if (arrival) it.arrivals else it.departures } ?: return base
-        rememberItaloBoard(station.name, italoEntries)
+            italo.board(italoStation).let { if (arrival) it.arrivals else it.departures }
+        }.getOrNull() ?: return base
+        val entries = withItaloActuals(italoStation, italoEntries)
+        rememberItaloBoard(station.name, entries)
 
         // Italo's entry for a train replaces ViaggiaTreno's, which may be missing it.
-        val italoNumbers = italoEntries.map { it.trainNumber }.toSet()
-        return (base.filter { it.trainNumber !in italoNumbers } + italoEntries)
+        val italoNumbers = entries.map { it.trainNumber }.toSet()
+        return (base.filter { it.trainNumber !in italoNumbers } + entries)
             .sortedBy { it.scheduledMillis ?: Long.MAX_VALUE }
     }
+
+    /**
+     * Italo's board only forecasts delays. For trains scheduled around now, the train feed gives the actual
+     * arrival and departure at this station, which replace the forecast. Other trains keep the board's entry.
+     */
+    private suspend fun withItaloActuals(station: ItaloStation, entries: List<BoardEntry>): List<BoardEntry> = coroutineScope {
+        val now = System.currentTimeMillis()
+        val stationCode = ITALO_STATION_PREFIX + station.code
+        entries.map { entry ->
+            async {
+                val scheduled = entry.scheduledMillis ?: return@async entry
+                if (scheduled > now + ACTUAL_LOOKAHEAD_MS || scheduled < now - ACTUAL_LOOKBACK_MS) return@async entry
+                val stop = runCatching { italo.trainStatus(entry.trainNumber) }.getOrNull()
+                    ?.stops?.firstOrNull { it.code == stationCode }
+                italoBoardWithActual(entry, stop)
+            }
+        }.awaitAll()
+    }
+
 
     private fun rememberItaloBoard(stationName: String, entries: List<BoardEntry>) {
         entries.forEach { italoBoardEntries[it.trainNumber] = stationName to it }
@@ -117,5 +139,9 @@ class TreniRepository(
     private companion object {
         /** Station positions do not change, so they are kept for the whole session. */
         val locations = ConcurrentHashMap<String, GeoPoint>()
+
+        /** Italo trains scheduled from 3 hours ago to 30 minutes ahead are looked up for their actual station times. */
+        const val ACTUAL_LOOKAHEAD_MS = 30 * 60_000L
+        const val ACTUAL_LOOKBACK_MS = 3 * 60 * 60_000L
     }
 }

@@ -158,3 +158,18 @@ private fun italoBoardEntries(items: List<JsonElement>, arrival: Boolean, day: D
         )
     }
 }
+
+/**
+ * Replaces the board's forecast delay with the train's actual time at this station, once the train feed has it.
+ * Before the train arrives the board forecast stays. An arrival board uses the arrival; a departure board uses the
+ * departure and falls back to the arrival while the train is still at the station.
+ */
+fun italoBoardWithActual(entry: BoardEntry, stop: TrainStop?): BoardEntry {
+    val scheduled = entry.scheduledMillis ?: return entry
+    val actual = if (entry.arrival) {
+        stop?.arrivalActualMillis
+    } else {
+        stop?.departureActualMillis ?: stop?.arrivalActualMillis
+    } ?: return entry
+    return entry.copy(delayMin = ((actual - scheduled) / 60_000).toInt(), done = true)
+}

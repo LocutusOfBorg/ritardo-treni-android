@@ -63,7 +63,7 @@
     <string name="info_title">Info</string>
     <string name="news_title">Network news</string>
     <string name="changelog_title">Changelog</string>
-    <string name="changelog_text">0.21: Partenze, Arrivi, stops and Monitor show expected or actual departure, arrival and platform times, with the correct status for trains not yet departed, departed, or arrived. Italo trains not yet departed are no longer shown as "In transit", and Italo\'s last detection time is filled in.</string>
+    <string name="changelog_text">0.21: First release.</string>
     <string name="news_empty">No news at the moment.</string>
     <string name="note_trenitalia_title">Trenitalia (incl. Frecce, Intercity, Regional)</string>
     <string name="note_trenitalia">Departures, arrivals and delays by station and by train, with stops and platforms, from RFI\'s ViaggiaTreno service.</string>

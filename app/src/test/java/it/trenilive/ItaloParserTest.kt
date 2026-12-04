@@ -1,6 +1,9 @@
 package it.trenilive
 
+import it.trenilive.api.italoBoardWithActual
 import it.trenilive.api.parseItaloTrain
+import it.trenilive.domain.BoardEntry
+import it.trenilive.domain.TrainStop
 import it.trenilive.domain.stopStates
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -87,4 +90,55 @@ class ItaloParserTest {
         val lastReached = status.stops.filter { it.station == status.lastStation }.single()
         assertEquals(lastReached.departureActualMillis, status.lastDetectionMillis)
     }
+
+    private val scheduled = 8 * 60 * 60_000L + 30 * 60_000L
+
+    private fun boardEntry(arrival: Boolean, delayMin: Int) = BoardEntry(
+        trainNumber = "9916", category = "Italo", operator = "Italo", counterpart = "Napoli",
+        arrival = arrival, originCode = null, departureDateMillis = null,
+        scheduledMillis = scheduled, delayMin = delayMin, platform = null,
+        done = false,
+    )
+
+    private fun stop(arrivalActual: Long? = null, departureActual: Long? = null) = TrainStop(
+        station = "Roma Termini", code = "ITALO:RMT", kind = "", scheduledMillis = scheduled,
+        actualMillis = arrivalActual ?: departureActual, delayMin = null, platformScheduled = null,
+        platformActual = null, suppressed = false,
+        arrivalActualMillis = arrivalActual, departureActualMillis = departureActual,
+    )
+
+    @Test
+    fun boardForecastIsKeptBeforeTheTrainArrives() {
+        val entry = boardEntry(arrival = true, delayMin = 20)
+        assertEquals(entry, italoBoardWithActual(entry, stop()))
+        assertEquals(entry, italoBoardWithActual(entry, null))
+    }
+
+    @Test
+    fun arrivalBoardUsesActualArrivalAfterArrival() {
+        val actual = scheduled + 49 * 60_000L
+        val result = italoBoardWithActual(boardEntry(arrival = true, delayMin = 20), stop(arrivalActual = actual))
+        assertEquals(49, result.delayMin)
+        assertTrue(result.done)
+    }
+
+    @Test
+    fun departureBoardUsesActualDepartureOnceDeparted() {
+        val arrival = scheduled + 49 * 60_000L
+        val departure = scheduled + 60 * 60_000L
+        val result = italoBoardWithActual(
+            boardEntry(arrival = false, delayMin = 20),
+            stop(arrivalActual = arrival, departureActual = departure),
+        )
+        assertEquals(60, result.delayMin)
+    }
+
+    @Test
+    fun departureBoardFallsBackToArrivalWhileStillAtStation() {
+        val arrival = scheduled + 49 * 60_000L
+        val result = italoBoardWithActual(boardEntry(arrival = false, delayMin = 20), stop(arrivalActual = arrival))
+        assertEquals(49, result.delayMin)
+        assertTrue(result.done)
+    }
 }
+

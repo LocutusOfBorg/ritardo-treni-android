@@ -349,7 +349,8 @@ private fun DepartureCard(
 ) {
     val scheduled = entry.scheduledMillis
     val estimatedMillis = scheduled?.let { it + (entry.delayMin ?: 0) * 60_000L }
-    val passed = entry.done && estimatedMillis != null && estimatedMillis <= System.currentTimeMillis()
+    // A cancelled train never runs, so it is not "passed" and keeps the upcoming colour.
+    val passed = !entry.cancelled && entry.done && estimatedMillis != null && estimatedMillis <= System.currentTimeMillis()
     Card(
         Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick),
         colors = CardDefaults.cardColors(
