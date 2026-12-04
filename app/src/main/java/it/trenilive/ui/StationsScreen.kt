@@ -211,6 +211,7 @@ fun StationBoardScreen(
     AutoRefresh { refreshKey++ }
     var typeFilter by remember { mutableStateOf<TrainType?>(null) }
     var hideCancelled by remember { mutableStateOf(false) }
+    var hideArrived by remember { mutableStateOf(false) }
     var pendingMonitor by remember { mutableStateOf<BoardEntry?>(null) }
     val board = rememberLoad(station.code, arrivals, refresh = refreshKey) { repo.stationBoard(station, arrivals) }
 
@@ -263,13 +264,17 @@ fun StationBoardScreen(
                 Text(stringResource(empty), modifier = Modifier.padding(top = 16.dp))
             } else {
                 val shown = b.value.filter {
-                    (typeFilter == null || trainTypeOf(it.category, it.operator) == typeFilter) && !(hideCancelled && it.cancelled)
+                    (typeFilter == null || trainTypeOf(it.category, it.operator) == typeFilter) &&
+                        !(hideCancelled && it.cancelled) &&
+                        !(hideArrived && it.arrival && it.done)
                 }
                 TypeFilterRow(
                     selected = typeFilter,
                     onSelect = { typeFilter = it },
                     hideCancelled = hideCancelled,
                     onToggleHideCancelled = { hideCancelled = !hideCancelled },
+                    hideArrived = hideArrived,
+                    onToggleHideArrived = { hideArrived = !hideArrived },
                 )
                 if (shown.isEmpty()) {
                     Text(stringResource(R.string.no_matching_type), modifier = Modifier.padding(top = 16.dp))
@@ -312,6 +317,8 @@ private fun TypeFilterRow(
     onSelect: (TrainType?) -> Unit,
     hideCancelled: Boolean,
     onToggleHideCancelled: () -> Unit,
+    hideArrived: Boolean,
+    onToggleHideArrived: () -> Unit,
 ) {
     val options = listOf(
         null to R.string.type_all,
@@ -337,6 +344,13 @@ private fun TypeFilterRow(
                 selected = hideCancelled,
                 onClick = onToggleHideCancelled,
                 label = { Text(stringResource(R.string.hide_cancelled)) },
+            )
+        }
+        item {
+            FilterChip(
+                selected = hideArrived,
+                onClick = onToggleHideArrived,
+                label = { Text(stringResource(R.string.hide_arrived)) },
             )
         }
     }

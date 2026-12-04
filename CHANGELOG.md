@@ -7,6 +7,8 @@
 - Partenze and Arrivi show da, per, expected and actual platform.
 - Option to hide cancelled trains.
 - EC FR, Frecce and Intercity Notte classified correctly.
+- Refreshing quickly no longer shows "The coroutine scope left the composition".
+- New "Nascondi arrivati" filter on the Arrivi board.
 
 ## 0.21 (versionCode 21)
 
