@@ -398,10 +398,15 @@ private fun DepartureCard(
                     "${entry.category} ${entry.trainNumber} · ${entry.operator}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                val origin = entry.origin ?: if (entry.arrival) entry.counterpart else null
+                val destination = entry.destination ?: if (!entry.arrival) entry.counterpart else null
                 Text(
-                    (if (entry.arrival) stringResource(R.string.from_station, entry.counterpart ?: "-")
-                    else stringResource(R.string.to_station, entry.counterpart ?: "-")) +
+                    stringResource(R.string.from_station, origin ?: "-") +
                         (entry.platform?.takeIf { entry.arrival }?.let { " · " + stringResource(R.string.platform_label, it) } ?: ""),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Text(
+                    stringResource(R.string.to_station, destination ?: "-"),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 if (!entry.arrival && (entry.platformExpected != null || entry.platformActual != null)) {

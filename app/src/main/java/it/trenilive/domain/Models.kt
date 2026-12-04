@@ -38,6 +38,10 @@ data class BoardEntry(
     val cancelled: Boolean = false,
     /** The train's own stop at this station, which gives the other side's times (arrival on Partenze, departure on Arrivi). */
     val stop: TrainStop? = null,
+    /** The train's first station ("da"). Null when the feed does not give it. */
+    val origin: String? = null,
+    /** The train's last station ("per"). Null when the feed does not give it. */
+    val destination: String? = null,
 )
 
 /** Identifies a train well enough to request its status. Italo trains use [ITALO_ORIGIN] and no date. */

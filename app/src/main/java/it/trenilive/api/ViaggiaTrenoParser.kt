@@ -122,6 +122,8 @@ fun parseBoard(text: String, arrival: Boolean = false): List<BoardEntry> = json.
             operator = operator,
             counterpart = if (arrival) o.str("origine") else o.str("destinazione"),
             arrival = arrival,
+            origin = o.str("origine"),
+            destination = o.str("destinazione"),
             originCode = o.str("codOrigine"),
             departureDateMillis = o.long("dataPartenzaTreno"),
             scheduledMillis = o.long(if (arrival) "orarioArrivo" else "orarioPartenza"),

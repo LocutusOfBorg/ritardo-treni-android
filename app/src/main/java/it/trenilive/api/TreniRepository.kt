@@ -62,29 +62,35 @@ class TreniRepository(
             async {
                 val originCode = entry.originCode ?: return@async entry
                 val departureMillis = entry.departureDateMillis ?: return@async entry
-                if (entry.cancelled || originCode == ITALO_ORIGIN) return@async entry
-                val stop = gate.withPermit {
+                if (originCode == ITALO_ORIGIN) return@async entry
+                val status = gate.withPermit {
                     runCatching { viaggiaTreno.trainStatus(originCode, entry.trainNumber, departureMillis) }.getOrNull()
-                }?.stops?.firstOrNull { stopAt(it, station) }
-                entry.copy(stop = stop)
+                }
+                val stop = status?.stops?.firstOrNull { stopAt(it, station) }
+                entry.copy(stop = stop, origin = status?.origin ?: entry.origin, destination = status?.destination ?: entry.destination)
             }
         }.awaitAll()
     }
 
     /**
-     * Italo's board only forecasts delays. For trains scheduled around now, the train feed gives the actual
-     * arrival and departure at this station, which replace the forecast. Other trains keep the board's entry.
+     * Italo's board only forecasts delays and names one side of the trip. Every train's status gives its origin,
+     * destination and stop here. For trains scheduled around now, that stop's actual times replace the forecast.
      */
     private suspend fun withItaloActuals(station: ItaloStation, entries: List<BoardEntry>): List<BoardEntry> = coroutineScope {
         val now = System.currentTimeMillis()
         val stationCode = ITALO_STATION_PREFIX + station.code
+        val gate = Semaphore(STOP_LOOKUP_PARALLEL)
         entries.map { entry ->
             async {
-                val scheduled = entry.scheduledMillis ?: return@async entry
-                if (scheduled > now + ACTUAL_LOOKAHEAD_MS || scheduled < now - ACTUAL_LOOKBACK_MS) return@async entry
-                val stop = runCatching { italo.trainStatus(entry.trainNumber) }.getOrNull()
-                    ?.stops?.firstOrNull { it.code == stationCode }
-                italoBoardWithActual(entry, stop).copy(stop = stop)
+                val status = gate.withPermit { runCatching { italo.trainStatus(entry.trainNumber) }.getOrNull() }
+                val stop = status?.stops?.firstOrNull { it.code == stationCode }
+                val withEnds = entry.copy(origin = status?.origin, destination = status?.destination, stop = stop)
+                val scheduled = entry.scheduledMillis
+                if (scheduled == null || scheduled > now + ACTUAL_LOOKAHEAD_MS || scheduled < now - ACTUAL_LOOKBACK_MS) {
+                    withEnds
+                } else {
+                    italoBoardWithActual(withEnds, stop)
+                }
             }
         }.awaitAll()
     }
