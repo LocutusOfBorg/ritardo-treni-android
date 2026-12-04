@@ -80,4 +80,12 @@ class ItaloParserTest {
         assertEquals(listOf(true, true, true, false), passed)
         assertFalse(status.arrived)
     }
+
+    @Test
+    fun lastDetectionUsesLastReachedStopTime() {
+        val status = parseItaloTrain(json, day)!!
+        val lastReached = status.stops.filter { it.station == status.lastStation }.single()
+        assertEquals(lastReached.actualMillis, status.lastDetectionMillis)
+        assertTrue(status.lastDetectionMillis != null)
+    }
 }

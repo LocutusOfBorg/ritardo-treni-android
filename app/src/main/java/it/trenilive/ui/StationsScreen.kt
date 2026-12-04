@@ -1,5 +1,6 @@
 package it.trenilive.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -19,8 +21,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.graphics.Color
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import it.trenilive.R
 import it.trenilive.api.TreniRepository
@@ -234,9 +236,22 @@ fun StationBoardScreen(
             isFavourite = isFavourite,
             onToggleFavourite = onToggleFavourite,
         )
-        TabRow(selectedTabIndex = if (arrivals) 1 else 0, containerColor = Color.Transparent) {
-            Tab(selected = !arrivals, onClick = { onArrivalsChange(false) }, text = { Text(stringResource(R.string.departures)) })
-            Tab(selected = arrivals, onClick = { onArrivalsChange(true) }, text = { Text(stringResource(R.string.arrivals)) })
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        ) {
+            SectionButton(
+                text = stringResource(R.string.departures),
+                selected = !arrivals,
+                modifier = Modifier.weight(1f),
+                onClick = { onArrivalsChange(false) },
+            )
+            SectionButton(
+                text = stringResource(R.string.arrivals),
+                selected = arrivals,
+                modifier = Modifier.weight(1f),
+                onClick = { onArrivalsChange(true) },
+            )
         }
         when (val b = board) {
             Load.Loading -> CenteredProgress()
@@ -302,6 +317,24 @@ private fun TypeFilterRow(selected: TrainType?, onSelect: (TrainType?) -> Unit) 
                 label = { Text(stringResource(label)) },
             )
         }
+    }
+}
+
+@Composable
+private fun SectionButton(text: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Text(
+            text,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            textAlign = TextAlign.Center,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }
 
