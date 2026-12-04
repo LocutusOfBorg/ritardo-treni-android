@@ -29,7 +29,10 @@ data class BoardEntry(
     val scheduledMillis: Long?,
     val delayMin: Int?,
     val platform: String?,
-    /** True once the train has already departed (or arrived, for arrival boards). */
+    /** Scheduled platform (binario atteso) for departures. */
+    val platformExpected: String? = null,
+    /** Actual platform (binario reale) for departures. */
+    val platformActual: String? = null,
     val done: Boolean = false,
     /** True when ViaggiaTreno's `provvedimento` is 1, which matches "Treno cancellato" on the train status. */
     val cancelled: Boolean = false,

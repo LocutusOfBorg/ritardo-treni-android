@@ -85,6 +85,8 @@ fun parseItaloTrain(text: String, day: Date = Date()): TrainStatus? {
         lastDetectionMillis = null,
         arrived = done.isNotEmpty() && pending.isEmpty(),
         stops = stops,
+        // Italo has no `nonPartito`: a train with no origin departure time and no reached stop has not left yet.
+        notDeparted = done.isEmpty() && departure.firstOrNull()?.str("ActualDepartureTime").isNullOrBlank(),
     )
 }
 
@@ -143,6 +145,7 @@ private fun italoBoardEntries(items: List<JsonElement>, arrival: Boolean, day: D
             scheduledMillis = scheduled,
             delayMin = delay,
             platform = o.str("Binario"),
+            platformExpected = if (arrival) null else o.str("Binario"),
             done = scheduled != null && scheduled + (delay ?: 0) * 60_000L < now,
         )
     }

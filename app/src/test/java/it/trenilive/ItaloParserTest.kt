@@ -55,6 +55,25 @@ class ItaloParserTest {
     }
 
     @Test
+    fun trainNotYetDepartedIsFlagged() {
+        val notLeft = """
+            {"IsEmpty":false,"TrainSchedule":{"TrainNumber":"9935",
+            "DepartureStationDescription":"Torino Porta Nuova","ArrivalStationDescription":"Napoli",
+            "Distruption":{"DelayAmount":7},
+            "StazionePartenza":{"LocationCode":"TOP","LocationDescription":"Torino Porta Nuova","StationNumber":0,
+                "EstimatedDepartureTime":"11:30","ActualDepartureTime":"",
+                "EstimatedArrivalTime":"01:00","ActualArrivalTime":"01:00"},
+            "StazioniFerme":[],
+            "StazioniNonFerme":[
+                {"LocationCode":"OUE","LocationDescription":"Torino Porta di Susa","StationNumber":1,
+                 "EstimatedArrivalTime":"11:38","ActualArrivalTime":"11:45",
+                 "EstimatedDepartureTime":"11:40","ActualDepartureTime":""}]}}
+        """.trimIndent()
+        assertTrue(parseItaloTrain(notLeft, day)!!.notDeparted)
+        assertFalse(parseItaloTrain(json, day)!!.notDeparted)
+    }
+
+    @Test
     fun upcomingStopsAreNotPassed() {
         val status = parseItaloTrain(json, day)!!
         val passed = status.stopStates().map { it.passed }

@@ -131,6 +131,8 @@ fun parseBoard(text: String, arrival: Boolean = false): List<BoardEntry> = json.
             } else {
                 o.str("binarioEffettivoPartenzaDescrizione") ?: o.str("binarioProgrammatoPartenzaDescrizione")
             },
+            platformExpected = if (arrival) null else o.str("binarioProgrammatoPartenzaDescrizione"),
+            platformActual = if (arrival) null else o.str("binarioEffettivoPartenzaDescrizione"),
             done = if (arrival) o.bool("arrivato") == true else o.bool("nonPartito") == false,
             cancelled = o.int("provvedimento") == 1,
         )

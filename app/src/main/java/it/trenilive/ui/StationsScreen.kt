@@ -313,10 +313,13 @@ private fun DepartureCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
+    val scheduled = entry.scheduledMillis
+    val estimatedMillis = scheduled?.let { it + (entry.delayMin ?: 0) * 60_000L }
+    val passed = entry.done && estimatedMillis != null && estimatedMillis <= System.currentTimeMillis()
     Card(
         Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick),
         colors = CardDefaults.cardColors(
-            containerColor = if (entry.done) {
+            containerColor = if (passed) {
                 MaterialTheme.colorScheme.surfaceVariant
             } else {
                 MaterialTheme.colorScheme.primaryContainer
@@ -330,15 +333,14 @@ private fun DepartureCard(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(formatTime(entry.scheduledMillis), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                val scheduled = entry.scheduledMillis
-                if (entry.arrival && !entry.done && !entry.cancelled && scheduled != null) {
-                    Text(
-                        stringResource(
-                            R.string.stop_arrival_expected,
-                            formatTime(scheduled + (entry.delayMin ?: 0) * 60_000L),
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                if (!entry.cancelled && estimatedMillis != null) {
+                    val label = when {
+                        passed && entry.arrival -> R.string.stop_arrival_actual
+                        passed -> R.string.stop_departure_actual
+                        entry.arrival -> R.string.stop_arrival_expected
+                        else -> R.string.stop_departure_expected
+                    }
+                    Text(stringResource(label, formatTime(estimatedMillis)), style = MaterialTheme.typography.bodySmall)
                 }
                 Text(
                     "${entry.category} ${entry.trainNumber} · ${entry.operator}",
@@ -347,9 +349,19 @@ private fun DepartureCard(
                 Text(
                     (if (entry.arrival) stringResource(R.string.from_station, entry.counterpart ?: "-")
                     else stringResource(R.string.to_station, entry.counterpart ?: "-")) +
-                        (entry.platform?.let { " · " + stringResource(R.string.platform_label, it) } ?: ""),
+                        (entry.platform?.takeIf { entry.arrival }?.let { " · " + stringResource(R.string.platform_label, it) } ?: ""),
                     style = MaterialTheme.typography.bodySmall,
                 )
+                if (!entry.arrival && (entry.platformExpected != null || entry.platformActual != null)) {
+                    Text(
+                        stringResource(
+                            R.string.platforms_expected_actual,
+                            entry.platformExpected ?: "--",
+                            entry.platformActual ?: "--",
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
             Column(horizontalAlignment = Alignment.End) {
                 if (entry.cancelled) {
