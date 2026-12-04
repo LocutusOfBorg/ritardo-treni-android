@@ -99,6 +99,7 @@
     <string name="type_high_speed">Alta velocidad</string>
     <string name="type_italo">Italo</string>
     <string name="type_other">Otros</string>
+    <string name="hide_cancelled">Ocultar cancelados</string>
     <string name="no_matching_type">No hay salidas de este tipo.</string>
     <string name="open_map">Mapa</string>
     <string name="map_title">Mapa · Tren %1$s</string>

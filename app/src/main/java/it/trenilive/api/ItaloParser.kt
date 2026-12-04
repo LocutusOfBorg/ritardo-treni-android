@@ -154,7 +154,7 @@ private fun italoBoardEntries(items: List<JsonElement>, arrival: Boolean, day: D
             scheduledMillis = scheduled,
             delayMin = delay,
             platform = o.str("Binario"),
-            platformExpected = if (arrival) null else o.str("Binario"),
+            platformExpected = o.str("Binario"),
             done = scheduled != null && scheduled + (delay ?: 0) * 60_000L < now,
         )
     }

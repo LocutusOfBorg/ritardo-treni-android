@@ -210,6 +210,7 @@ fun StationBoardScreen(
     var refreshKey by remember { mutableStateOf(0) }
     AutoRefresh { refreshKey++ }
     var typeFilter by remember { mutableStateOf<TrainType?>(null) }
+    var hideCancelled by remember { mutableStateOf(false) }
     var pendingMonitor by remember { mutableStateOf<BoardEntry?>(null) }
     val board = rememberLoad(station.code, arrivals, refresh = refreshKey) { repo.stationBoard(station, arrivals) }
 
@@ -261,8 +262,15 @@ fun StationBoardScreen(
                 val empty = if (arrivals) R.string.no_arrivals else R.string.no_departures
                 Text(stringResource(empty), modifier = Modifier.padding(top = 16.dp))
             } else {
-                val shown = b.value.filter { typeFilter == null || trainTypeOf(it.category, it.operator) == typeFilter }
-                TypeFilterRow(selected = typeFilter, onSelect = { typeFilter = it })
+                val shown = b.value.filter {
+                    (typeFilter == null || trainTypeOf(it.category, it.operator) == typeFilter) && !(hideCancelled && it.cancelled)
+                }
+                TypeFilterRow(
+                    selected = typeFilter,
+                    onSelect = { typeFilter = it },
+                    hideCancelled = hideCancelled,
+                    onToggleHideCancelled = { hideCancelled = !hideCancelled },
+                )
                 if (shown.isEmpty()) {
                     Text(stringResource(R.string.no_matching_type), modifier = Modifier.padding(top = 16.dp))
                 }
@@ -273,6 +281,7 @@ fun StationBoardScreen(
                     items(shown) { entry ->
                         DepartureCard(
                             entry,
+                            stationName = station.name,
                             monitored = refOf(entry)?.let { it in monitoredTrains } == true,
                             onToggleMonitor = { refOf(entry)?.let(onMonitorTrain) },
                             onClick = { refOf(entry)?.let(onOpenTrain) },
@@ -298,7 +307,12 @@ private fun refOf(entry: BoardEntry): TrainRef? {
 }
 
 @Composable
-private fun TypeFilterRow(selected: TrainType?, onSelect: (TrainType?) -> Unit) {
+private fun TypeFilterRow(
+    selected: TrainType?,
+    onSelect: (TrainType?) -> Unit,
+    hideCancelled: Boolean,
+    onToggleHideCancelled: () -> Unit,
+) {
     val options = listOf(
         null to R.string.type_all,
         TrainType.REGIONAL to R.string.type_regional,
@@ -316,6 +330,13 @@ private fun TypeFilterRow(selected: TrainType?, onSelect: (TrainType?) -> Unit) 
                 selected = type == selected,
                 onClick = { onSelect(type) },
                 label = { Text(stringResource(label)) },
+            )
+        }
+        item {
+            FilterChip(
+                selected = hideCancelled,
+                onClick = onToggleHideCancelled,
+                label = { Text(stringResource(R.string.hide_cancelled)) },
             )
         }
     }
@@ -348,6 +369,7 @@ private class StationTimes(val scheduled: Long?, val actual: Long?, delayMillis:
 @Composable
 private fun DepartureCard(
     entry: BoardEntry,
+    stationName: String,
     monitored: Boolean,
     onToggleMonitor: () -> Unit,
     onClick: () -> Unit,
@@ -398,18 +420,18 @@ private fun DepartureCard(
                     "${entry.category} ${entry.trainNumber} · ${entry.operator}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                // Each train's own origin and destination, whichever side this station is on.
                 val origin = entry.origin ?: if (entry.arrival) entry.counterpart else null
                 val destination = entry.destination ?: if (!entry.arrival) entry.counterpart else null
                 Text(
-                    stringResource(R.string.from_station, origin ?: "-") +
-                        (entry.platform?.takeIf { entry.arrival }?.let { " · " + stringResource(R.string.platform_label, it) } ?: ""),
+                    stringResource(R.string.from_station, origin ?: "-"),
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text(
                     stringResource(R.string.to_station, destination ?: "-"),
                     style = MaterialTheme.typography.bodySmall,
                 )
-                if (!entry.arrival && (entry.platformExpected != null || entry.platformActual != null)) {
+                if (entry.platformExpected != null || entry.platformActual != null) {
                     Text(
                         stringResource(
                             R.string.platforms_expected_actual,

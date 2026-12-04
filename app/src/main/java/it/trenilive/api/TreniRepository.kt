@@ -29,6 +29,9 @@ class TreniRepository(
     /** Italo board rows by train number, with the station they were listed at. */
     private val italoBoardEntries = ConcurrentHashMap<String, Pair<String, BoardEntry>>()
 
+    /** Last origin and destination Italo reported per train, kept because its feed can go empty for a train. */
+    private val italoEnds = ConcurrentHashMap<String, Pair<String?, String?>>()
+
     suspend fun searchStations(query: String): List<Station> = viaggiaTreno.searchStations(query)
 
     suspend fun news(): List<NewsItem> = viaggiaTreno.news()
@@ -84,7 +87,15 @@ class TreniRepository(
             async {
                 val status = gate.withPermit { runCatching { italo.trainStatus(entry.trainNumber) }.getOrNull() }
                 val stop = status?.stops?.firstOrNull { it.code == stationCode }
-                val withEnds = entry.copy(origin = status?.origin, destination = status?.destination, stop = stop)
+                if (status != null && (status.origin != null || status.destination != null)) {
+                    italoEnds[entry.trainNumber] = status.origin to status.destination
+                }
+                val (knownOrigin, knownDestination) = italoEnds[entry.trainNumber] ?: (null to null)
+                val withEnds = entry.copy(
+                    origin = status?.origin ?: knownOrigin,
+                    destination = status?.destination ?: knownDestination,
+                    stop = stop,
+                )
                 val scheduled = entry.scheduledMillis
                 if (scheduled == null || scheduled > now + ACTUAL_LOOKAHEAD_MS || scheduled < now - ACTUAL_LOOKBACK_MS) {
                     withEnds

@@ -100,6 +100,7 @@
     <string name="type_high_speed">High speed</string>
     <string name="type_italo">Italo</string>
     <string name="type_other">Other</string>
+    <string name="hide_cancelled">Hide cancelled</string>
     <string name="no_matching_type">No departures of this type.</string>
     <string name="open_map">Map</string>
     <string name="map_title">Map · Train %1$s</string>
