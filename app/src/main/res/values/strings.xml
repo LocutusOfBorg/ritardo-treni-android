@@ -51,6 +51,7 @@
     <string name="stop_cancelled">Stop cancelled</string>
     <string name="train_cancelled">Train cancelled</string>
     <string name="stop_actual_scheduled">Actual %1$s · scheduled %2$s</string>
+    <string name="stop_expected_scheduled">Expected %1$s · scheduled %2$s</string>
     <string name="stop_scheduled">Scheduled %1$s</string>
     <string name="stop_arrival_planned">Scheduled arrival: %1$s</string>
     <string name="stop_arrival_actual">Actual arrival: %1$s</string>

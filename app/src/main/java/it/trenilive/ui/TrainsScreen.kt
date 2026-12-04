@@ -114,14 +114,15 @@ fun TrainsScreen(
                         }
                     }
                 }
-                if (trimmed.isEmpty() && recents.isNotEmpty()) {
+                val recentOnly = recents.filterNot { it.ref in favourites }
+                if (trimmed.isEmpty() && recentOnly.isNotEmpty()) {
                     item {
                         RecentHeader(
                             title = stringResource(R.string.recent_trains),
                             onClear = onClearRecents,
                         )
                     }
-                    items(recents) { recent ->
+                    items(recentOnly) { recent ->
                         Card(
                             Modifier.fillMaxWidth().combinedClickable(
                                 onClick = { onOpenTrain(recent.ref) },
@@ -231,10 +232,11 @@ private fun TrainStatusContent(status: TrainStatus, onOpenStation: (Station) -> 
                     }
                     val scheduled = status.scheduledMillis
                     if (scheduled != null && status.stops.isEmpty()) {
+                        val delayed = formatTime(scheduled + (status.delayMin ?: 0) * 60_000L)
                         Text(
                             stringResource(
-                                R.string.stop_actual_scheduled,
-                                formatTime(scheduled + (status.delayMin ?: 0) * 60_000L),
+                                if (status.arrived) R.string.stop_actual_scheduled else R.string.stop_expected_scheduled,
+                                delayed,
                                 formatTime(scheduled),
                             ),
                             style = MaterialTheme.typography.bodySmall,

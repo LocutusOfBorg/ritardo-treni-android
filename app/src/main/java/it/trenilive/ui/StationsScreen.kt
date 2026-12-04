@@ -133,14 +133,15 @@ fun StationSearchScreen(
                         }
                     }
                 }
-                if (trimmed.isEmpty() && recentStations.isNotEmpty()) {
+                val recentOnly = recentStations.filterNot { it in favouriteStations }
+                if (trimmed.isEmpty() && recentOnly.isNotEmpty()) {
                     item {
                         RecentHeader(
                             title = stringResource(R.string.recent_stations),
                             onClear = onClearRecent,
                         )
                     }
-                    items(recentStations) { s ->
+                    items(recentOnly) { s ->
                         Card(
                             Modifier.fillMaxWidth().combinedClickable(
                                 onClick = { onPick(s) },
@@ -338,6 +339,11 @@ private fun SectionButton(text: String, selected: Boolean, modifier: Modifier, o
     }
 }
 
+/** One side of a station visit. Before the actual time exists, the expected time is the scheduled time plus the delay. */
+private class StationTimes(val scheduled: Long?, val actual: Long?, delayMillis: Long) {
+    val expected: Long? = if (actual != null) scheduled else scheduled?.plus(delayMillis)
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DepartureCard(
@@ -368,14 +374,25 @@ private fun DepartureCard(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(formatTime(entry.scheduledMillis), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                if (!entry.cancelled && estimatedMillis != null) {
-                    val label = when {
-                        passed && entry.arrival -> R.string.stop_arrival_actual
-                        passed -> R.string.stop_departure_actual
-                        entry.arrival -> R.string.stop_arrival_expected
-                        else -> R.string.stop_departure_expected
+                if (!entry.cancelled) {
+                    val delayMillis = (entry.delayMin ?: 0) * 60_000L
+                    val ownActual = if (passed) estimatedMillis else null
+                    val stop = entry.stop
+                    // The row shows its own side from the board; the other side comes from the train's stop here.
+                    val departure = if (entry.arrival) {
+                        StationTimes(stop?.departureScheduledMillis, stop?.departureActualMillis, delayMillis)
+                    } else {
+                        StationTimes(scheduled, ownActual, delayMillis)
                     }
-                    Text(stringResource(label, formatTime(estimatedMillis)), style = MaterialTheme.typography.bodySmall)
+                    val arrival = if (entry.arrival) {
+                        StationTimes(scheduled, ownActual, delayMillis)
+                    } else {
+                        StationTimes(stop?.arrivalScheduledMillis, stop?.arrivalActualMillis, delayMillis)
+                    }
+                    Text(stringResource(R.string.stop_departure_expected, formatTime(departure.expected)), style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.stop_departure_actual, formatTime(departure.actual)), style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.stop_arrival_expected, formatTime(arrival.expected)), style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.stop_arrival_actual, formatTime(arrival.actual)), style = MaterialTheme.typography.bodySmall)
                 }
                 Text(
                     "${entry.category} ${entry.trainNumber} · ${entry.operator}",

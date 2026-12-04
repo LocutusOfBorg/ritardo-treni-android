@@ -13,6 +13,8 @@ import it.trenilive.domain.TrainStop
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -39,17 +41,34 @@ class TreniRepository(
             return entries.also { rememberItaloBoard(station.name, it) }
         }
         val base = viaggiaTreno.board(station.code, arrival)
-        val italoStation = runCatching { italo.findStation(station.name) }.getOrNull() ?: return base
+        val italoStation = runCatching { italo.findStation(station.name) }.getOrNull()
+            ?: return withViaggiaTrenoStops(station, base)
         val italoEntries = runCatching {
             italo.board(italoStation).let { if (arrival) it.arrivals else it.departures }
-        }.getOrNull() ?: return base
+        }.getOrNull() ?: return withViaggiaTrenoStops(station, base)
         val entries = withItaloActuals(italoStation, italoEntries)
         rememberItaloBoard(station.name, entries)
 
         // Italo's entry for a train replaces ViaggiaTreno's, which may be missing it.
         val italoNumbers = entries.map { it.trainNumber }.toSet()
-        return (base.filter { it.trainNumber !in italoNumbers } + entries)
+        return (withViaggiaTrenoStops(station, base.filter { it.trainNumber !in italoNumbers }) + entries)
             .sortedBy { it.scheduledMillis ?: Long.MAX_VALUE }
+    }
+
+    /** Looks up each ViaggiaTreno train's run so the card can show the station's arrival and departure together. */
+    private suspend fun withViaggiaTrenoStops(station: Station, entries: List<BoardEntry>): List<BoardEntry> = coroutineScope {
+        val gate = Semaphore(STOP_LOOKUP_PARALLEL)
+        entries.map { entry ->
+            async {
+                val originCode = entry.originCode ?: return@async entry
+                val departureMillis = entry.departureDateMillis ?: return@async entry
+                if (entry.cancelled || originCode == ITALO_ORIGIN) return@async entry
+                val stop = gate.withPermit {
+                    runCatching { viaggiaTreno.trainStatus(originCode, entry.trainNumber, departureMillis) }.getOrNull()
+                }?.stops?.firstOrNull { stopAt(it, station) }
+                entry.copy(stop = stop)
+            }
+        }.awaitAll()
     }
 
     /**
@@ -65,7 +84,7 @@ class TreniRepository(
                 if (scheduled > now + ACTUAL_LOOKAHEAD_MS || scheduled < now - ACTUAL_LOOKBACK_MS) return@async entry
                 val stop = runCatching { italo.trainStatus(entry.trainNumber) }.getOrNull()
                     ?.stops?.firstOrNull { it.code == stationCode }
-                italoBoardWithActual(entry, stop)
+                italoBoardWithActual(entry, stop).copy(stop = stop)
             }
         }.awaitAll()
     }
@@ -89,6 +108,7 @@ class TreniRepository(
             lastStation = null,
             lastDetectionMillis = null,
             arrived = entry.done,
+            notDeparted = !entry.arrival && !entry.done,
             stops = emptyList(),
             scheduledMillis = entry.scheduledMillis,
             platform = entry.platform?.takeIf { it.isNotBlank() && it != "N/A" },
@@ -143,5 +163,11 @@ class TreniRepository(
         /** Italo trains scheduled from 3 hours ago to 30 minutes ahead are looked up for their actual station times. */
         const val ACTUAL_LOOKAHEAD_MS = 30 * 60_000L
         const val ACTUAL_LOOKBACK_MS = 3 * 60 * 60_000L
+
+        /** Stop lookups for one board run at a time, so a busy station does not flood ViaggiaTreno. */
+        const val STOP_LOOKUP_PARALLEL = 4
+
+        fun stopAt(stop: TrainStop, station: Station): Boolean =
+            (stop.code != null && stop.code == station.code) || stop.station.equals(station.name, ignoreCase = true)
     }
 }

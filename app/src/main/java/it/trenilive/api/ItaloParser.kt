@@ -71,7 +71,7 @@ fun parseItaloTrain(text: String, day: Date = Date()): TrainStatus? {
         .sortedBy { it.int("StationNumber") ?: 0 }
         .map { o ->
             val code = o.str("LocationCode")
-            italoStop(o, day, origin = code == originCode, reached = code in reachedCodes)
+            italoStop(o, day, origin = code == originCode, reached = code in reachedCodes, left = done.isNotEmpty())
         }
 
     // Italo has no detection timestamp: the last reached stop's time stands in for it. A train still en route was last seen leaving that stop, so its departure time is used; at the final stop the arrival is used.
@@ -93,8 +93,8 @@ fun parseItaloTrain(text: String, day: Date = Date()): TrainStatus? {
         },
         arrived = arrivedAtEnd,
         stops = stops,
-        // Italo has no `nonPartito`: a train with no origin departure time and no reached stop has not left yet.
-        notDeparted = done.isEmpty() && departure.firstOrNull()?.str("ActualDepartureTime").isNullOrBlank(),
+        // Italo has no `nonPartito`. Its origin departure field is a forecast until the train leaves, so a train with no reached stop counts as not departed.
+        notDeparted = done.isEmpty(),
     )
 }
 
@@ -103,11 +103,12 @@ fun parseItaloTrain(text: String, day: Date = Date()): TrainStatus? {
  * terminus' departure with a placeholder "01:00". Only reached stops therefore keep their actual times, and
  * the origin keeps only its departure, so passed stops and delays are not invented.
  */
-private fun italoStop(o: JsonObject, day: Date, origin: Boolean, reached: Boolean): TrainStop {
+private fun italoStop(o: JsonObject, day: Date, origin: Boolean, reached: Boolean, left: Boolean): TrainStop {
     val arrivalScheduled = if (origin) null else italoTimeMillis(o.str("EstimatedArrivalTime"), day)
     val arrivalActual = if (reached && !origin) italoTimeMillis(o.str("ActualArrivalTime"), day) else null
     val departureScheduled = if (origin || reached) italoTimeMillis(o.str("EstimatedDepartureTime"), day) else null
-    val departureActual = if (origin || reached) italoTimeMillis(o.str("ActualDepartureTime"), day) else null
+    // The origin's departure field holds a forecast until the train has left, so it is only trusted after a stop is reached.
+    val departureActual = if (reached || (origin && left)) italoTimeMillis(o.str("ActualDepartureTime"), day) else null
     val scheduled = arrivalScheduled ?: departureScheduled
     val actual = arrivalActual ?: departureActual
     return TrainStop(

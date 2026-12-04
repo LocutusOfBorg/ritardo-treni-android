@@ -58,6 +58,27 @@ class ItaloParserTest {
     }
 
     @Test
+    fun originForecastDepartureIsNotActualBeforeTheTrainLeaves() {
+        val beforeLeaving = """
+            {"IsEmpty":false,"TrainSchedule":{"TrainNumber":"8143",
+            "DepartureStationDescription":"Roma Termini","ArrivalStationDescription":"Milano Centrale",
+            "Distruption":{"DelayAmount":40},
+            "StazionePartenza":{"LocationCode":"RMT","LocationDescription":"Roma Termini","StationNumber":0,
+                "EstimatedDepartureTime":"13:15","ActualDepartureTime":"13:55",
+                "EstimatedArrivalTime":"01:00","ActualArrivalTime":"01:00"},
+            "StazioniFerme":[],
+            "StazioniNonFerme":[
+                {"LocationCode":"FIR","LocationDescription":"Firenze Santa Maria Novella","StationNumber":1,
+                 "EstimatedArrivalTime":"14:45","ActualArrivalTime":"","EstimatedDepartureTime":"14:50",
+                 "ActualDepartureTime":""}]}}
+        """.trimIndent()
+        val origin = parseItaloTrain(beforeLeaving, day)!!.stops.first()
+        assertNull(origin.departureActualMillis)
+        assertNull(origin.delayMin)
+        assertTrue(parseItaloTrain(beforeLeaving, day)!!.notDeparted)
+    }
+
+    @Test
     fun trainNotYetDepartedIsFlagged() {
         val notLeft = """
             {"IsEmpty":false,"TrainSchedule":{"TrainNumber":"9935",

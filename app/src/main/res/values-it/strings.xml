@@ -51,6 +51,7 @@
     <string name="stop_cancelled">Fermata soppressa</string>
     <string name="train_cancelled">Treno cancellato</string>
     <string name="stop_actual_scheduled">Effettiva %1$s · programmata %2$s</string>
+    <string name="stop_expected_scheduled">Prevista %1$s · programmata %2$s</string>
     <string name="stop_scheduled">Programmata %1$s</string>
     <string name="stop_arrival_planned">Arrivo programmato: %1$s</string>
     <string name="stop_arrival_actual">Arrivo reale: %1$s</string>

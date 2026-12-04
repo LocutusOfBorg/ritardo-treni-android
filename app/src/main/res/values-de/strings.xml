@@ -51,6 +51,7 @@
     <string name="stop_cancelled">Halt entfallen</string>
     <string name="train_cancelled">Zug fällt aus</string>
     <string name="stop_actual_scheduled">Ist %1$s · Plan %2$s</string>
+    <string name="stop_expected_scheduled">Voraussichtlich %1$s · Plan %2$s</string>
     <string name="stop_scheduled">Plan %1$s</string>
     <string name="stop_arrival_planned">Planmäßige Ankunft: %1$s</string>
     <string name="stop_arrival_actual">Tatsächliche Ankunft: %1$s</string>

@@ -36,6 +36,8 @@ data class BoardEntry(
     val done: Boolean = false,
     /** True when ViaggiaTreno's `provvedimento` is 1, which matches "Treno cancellato" on the train status. */
     val cancelled: Boolean = false,
+    /** The train's own stop at this station, which gives the other side's times (arrival on Partenze, departure on Arrivi). */
+    val stop: TrainStop? = null,
 )
 
 /** Identifies a train well enough to request its status. Italo trains use [ITALO_ORIGIN] and no date. */
