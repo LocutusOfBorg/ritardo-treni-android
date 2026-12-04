@@ -23,6 +23,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -233,7 +234,7 @@ fun StationBoardScreen(
             isFavourite = isFavourite,
             onToggleFavourite = onToggleFavourite,
         )
-        TabRow(selectedTabIndex = if (arrivals) 1 else 0) {
+        TabRow(selectedTabIndex = if (arrivals) 1 else 0, containerColor = Color.Transparent) {
             Tab(selected = !arrivals, onClick = { onArrivalsChange(false) }, text = { Text(stringResource(R.string.departures)) })
             Tab(selected = arrivals, onClick = { onArrivalsChange(true) }, text = { Text(stringResource(R.string.arrivals)) })
         }
