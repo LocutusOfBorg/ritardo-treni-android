@@ -38,6 +38,8 @@ data class BoardEntry(
     val cancelled: Boolean = false,
     /** The train's own stop at this station, which gives the other side's times (arrival on Partenze, departure on Arrivi). */
     val stop: TrainStop? = null,
+    /** Italo's route from the board ("Percorso"), used as the stop list when the train feed is empty. */
+    val route: List<TrainStop> = emptyList(),
     /** The train's first station ("da"). Null when the feed does not give it. */
     val origin: String? = null,
     /** The train's last station ("per"). Null when the feed does not give it. */
@@ -106,7 +108,7 @@ enum class TrainType { REGIONAL, INTERCITY, HIGH_SPEED, ITALO, OTHER }
 
 /** Groups a ViaggiaTreno category (REG, IC, EC, FR...) or an Italo train into a [TrainType]. */
 fun trainTypeOf(category: String, operator: String): TrainType {
-    val c = category.trim().uppercase()
+    val c = category.trim().uppercase().replace(Regex("\\s+"), " ")
     return when {
         operator == "Italo" -> TrainType.ITALO
         c in HIGH_SPEED_CATEGORIES -> TrainType.HIGH_SPEED
@@ -116,8 +118,8 @@ fun trainTypeOf(category: String, operator: String): TrainType {
     }
 }
 
-private val HIGH_SPEED_CATEGORIES = setOf("FR", "FA", "FB", "AV")
-private val INTERCITY_CATEGORIES = setOf("IC", "EC", "ICN", "EN")
+private val HIGH_SPEED_CATEGORIES = setOf("FR", "FA", "FB", "AV", "EC FR", "FRECCIA ROSSA", "FRECCIA BIANCA")
+private val INTERCITY_CATEGORIES = setOf("IC", "EC", "ICN", "EN", "INTERCITY", "INTERCITY NOTTE")
 private val REGIONAL_CATEGORIES = setOf("RV", "R", "RE", "LEC", "S")
 
 /** Whether a stop is already passed, and the delay to show for it. */
@@ -127,11 +129,15 @@ data class StopState(val passed: Boolean, val delayMin: Int?)
  * Upcoming stops carry no real delay yet (the API reports 0), so they inherit the delay
  * at the last checkpoint, falling back to the train's overall delay.
  */
-fun TrainStatus.stopStates(): List<StopState> {
+fun TrainStatus.stopStates(now: Long = System.currentTimeMillis()): List<StopState> {
     val lastIndex = stops.indexOfLast { it.station == lastStation }
     val checkpointDelay = stops.getOrNull(lastIndex)?.delayMin ?: delayMin
+    // Without a known position (Italo), a stop counts as passed once its scheduled time plus delay is past.
+    val byTime = lastStation == null
     return stops.mapIndexed { index, stop ->
-        val passed = arrived || stop.actualMillis != null || index <= lastIndex
+        val timePassed = byTime && stop.scheduledMillis != null &&
+            stop.scheduledMillis + (checkpointDelay ?: 0) * 60_000L <= now
+        val passed = arrived || stop.actualMillis != null || index <= lastIndex || timePassed
         StopState(passed, if (passed) stop.delayMin else checkpointDelay)
     }
 }

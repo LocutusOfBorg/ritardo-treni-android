@@ -1,6 +1,8 @@
 package it.trenilive
 
 import it.trenilive.api.italoBoardWithActual
+import it.trenilive.api.italoRoute
+import it.trenilive.api.italoTimeMillis
 import it.trenilive.api.parseItaloTrain
 import it.trenilive.domain.BoardEntry
 import it.trenilive.domain.TrainStop
@@ -160,6 +162,17 @@ class ItaloParserTest {
         val result = italoBoardWithActual(boardEntry(arrival = false, delayMin = 20), stop(arrivalActual = arrival))
         assertEquals(49, result.delayMin)
         assertTrue(result.done)
+    }
+
+    @Test
+    fun boardRouteBecomesStopsWithScheduledTimesAndNoDuplicates() {
+        val route = italoRoute(
+            "Torino Porta di Susa (13.28) - Milano Expo Rho (14.14) - Milano Expo Rho (14.14) - Milano Centrale (14.30)",
+            day,
+        )
+        assertEquals(listOf("TORINO PORTA DI SUSA", "MILANO EXPO RHO", "MILANO CENTRALE"), route.map { it.station })
+        assertEquals(italoTimeMillis("13:28", day), route.first().scheduledMillis)
+        assertTrue(italoRoute(null, day).isEmpty())
     }
 }
 

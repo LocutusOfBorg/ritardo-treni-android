@@ -32,6 +32,9 @@ class TreniRepository(
     /** Last origin and destination Italo reported per train, kept because its feed can go empty for a train. */
     private val italoEnds = ConcurrentHashMap<String, Pair<String?, String?>>()
 
+    /** When each train's origin was last looked up without a result, in epoch millis. */
+    private val italoOriginMisses = ConcurrentHashMap<String, Long>()
+
     suspend fun searchStations(query: String): List<Station> = viaggiaTreno.searchStations(query)
 
     suspend fun news(): List<NewsItem> = viaggiaTreno.news()
@@ -91,11 +94,12 @@ class TreniRepository(
                     italoEnds[entry.trainNumber] = status.origin to status.destination
                 }
                 val (knownOrigin, knownDestination) = italoEnds[entry.trainNumber] ?: (null to null)
-                // Same fallback as italoBoardStatus: the board's station and its counterpart fill the ends the feed lacks.
-                val boardOrigin = if (entry.arrival) entry.counterpart else station.name
-                val boardDestination = if (entry.arrival) station.name else entry.counterpart
+                // Board rows name the far end of the trip: the origin for arrivals, the destination for departures.
+                val boardOrigin = if (entry.arrival) entry.counterpart else null
+                val boardDestination = if (entry.arrival) null else entry.counterpart
                 val withEnds = entry.copy(
-                    origin = status?.origin ?: knownOrigin ?: boardOrigin,
+                    origin = status?.origin ?: knownOrigin ?: boardOrigin
+                        ?: italoOrigin(entry.trainNumber, entry.route.map { it.station }),
                     destination = status?.destination ?: knownDestination ?: boardDestination,
                     stop = stop,
                 )
@@ -111,13 +115,38 @@ class TreniRepository(
 
 
     private fun rememberItaloBoard(stationName: String, entries: List<BoardEntry>) {
-        entries.forEach { italoBoardEntries[it.trainNumber] = stationName to it }
+        entries.forEach { entry ->
+            italoBoardEntries[entry.trainNumber] = stationName to entry
+            // An arrivals board names the train's origin, so it is kept for the same train's departure views.
+            if (entry.arrival && entry.counterpart != null) {
+                italoEnds[entry.trainNumber] = entry.counterpart to italoEnds[entry.trainNumber]?.second
+            }
+        }
+    }
+
+    /**
+     * An Italo train's origin is listed on the arrivals board of a station it reaches. Boards are asked in route order
+     * and the first one that lists the train gives the origin. The result is kept for later views.
+     */
+    private suspend fun italoOrigin(number: String, stations: List<String>): String? {
+        italoEnds[number]?.first?.let { return it }
+        val lastMiss = italoOriginMisses[number]
+        if (lastMiss != null && System.currentTimeMillis() - lastMiss < ORIGIN_RETRY_MS) return null
+        for (name in stations.distinct().take(MAX_ORIGIN_BOARDS)) {
+            val station = runCatching { italo.findStation(name) }.getOrNull() ?: continue
+            val origin = runCatching { italo.board(station).arrivals }.getOrNull()
+                ?.firstOrNull { it.trainNumber == number }?.counterpart ?: continue
+            italoEnds[number] = origin to italoEnds[number]?.second
+            return origin
+        }
+        italoOriginMisses[number] = System.currentTimeMillis()
+        return null
     }
 
     /** Italo's per-train lookup can be empty for a train its station boards still list. */
     private fun italoBoardStatus(number: String): TrainStatus? {
-        val (stationName, entry) = italoBoardEntries[number.trim()] ?: return null
-        val (origin, destination) = if (entry.arrival) entry.counterpart to stationName else stationName to entry.counterpart
+        val (_, entry) = italoBoardEntries[number.trim()] ?: return null
+        val (origin, destination) = if (entry.arrival) entry.counterpart to null else null to entry.counterpart
         return TrainStatus(
             number = entry.trainNumber,
             category = entry.category,
@@ -127,12 +156,41 @@ class TreniRepository(
             delayMin = entry.delayMin,
             lastStation = null,
             lastDetectionMillis = null,
-            arrived = entry.done,
+            arrived = entry.arrival && entry.done,
             notDeparted = !entry.arrival && !entry.done,
-            stops = emptyList(),
+            stops = entry.route,
             scheduledMillis = entry.scheduledMillis,
             platform = entry.platform?.takeIf { it.isNotBlank() && it != "N/A" },
         )
+    }
+
+    /** Fills the origin, adds it as the first stop when the route lacks it, and gives the stations their Italo codes. */
+    private suspend fun completeItalo(status: TrainStatus): TrainStatus = coroutineScope {
+        val origin = status.origin ?: italoOrigin(status.number, status.stops.map { it.station })
+        val stops = status.stops.map { stop ->
+            async {
+                val code = runCatching { italo.findStation(stop.station)?.code }.getOrNull()
+                stop.copy(code = code?.let { ITALO_STATION_PREFIX + it })
+            }
+        }.awaitAll().toMutableList()
+        if (origin != null && stops.firstOrNull()?.station != origin) {
+            val code = runCatching { italo.findStation(origin)?.code }.getOrNull()
+            stops.add(
+                0,
+                TrainStop(
+                    station = origin,
+                    code = code?.let { ITALO_STATION_PREFIX + it },
+                    kind = "",
+                    scheduledMillis = null,
+                    actualMillis = null,
+                    delayMin = null,
+                    platformScheduled = null,
+                    platformActual = null,
+                    suppressed = false,
+                ),
+            )
+        }
+        status.copy(origin = origin, stops = stops)
     }
 
     /** Searches ViaggiaTreno first and falls back to Italo when it does not know the number. */
@@ -153,7 +211,8 @@ class TreniRepository(
 
     suspend fun trainStatus(ref: TrainRef): TrainStatus =
         if (ref.originCode == ITALO_ORIGIN) {
-            italo.trainStatus(ref.number) ?: italoBoardStatus(ref.number) ?: error("treno Italo non trovato")
+            italo.trainStatus(ref.number) ?: italoBoardStatus(ref.number)?.let { completeItalo(it) }
+                ?: error("treno Italo non trovato")
         } else {
             viaggiaTreno.trainStatus(ref.originCode, ref.number, ref.departureMillis)
         }
@@ -186,6 +245,12 @@ class TreniRepository(
 
         /** Stop lookups for one board run at a time, so a busy station does not flood ViaggiaTreno. */
         const val STOP_LOOKUP_PARALLEL = 4
+
+        /** How many station boards are read to find an Italo train's origin. */
+        const val MAX_ORIGIN_BOARDS = 6
+
+        /** A train whose origin was not found on any board is looked up again after this long. */
+        const val ORIGIN_RETRY_MS = 10 * 60_000L
 
         fun stopAt(stop: TrainStop, station: Station): Boolean =
             (stop.code != null && stop.code == station.code) || stop.station.equals(station.name, ignoreCase = true)

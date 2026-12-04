@@ -37,8 +37,11 @@ class ItaloApi(private val client: OkHttpClient = defaultClient()) {
      */
     suspend fun findStation(viaggiaTrenoName: String): ItaloStation? {
         val key = normalize(viaggiaTrenoName).let { if (it.startsWith("reggioemilia")) "reggioemiliaav" else it }
-        val matches = stations().filter { normalize(it.name) == key }
-        return matches.singleOrNull()
+        stations().filter { normalize(it.name) == key }.singleOrNull()?.let { return it }
+        // Route names say "Torino Porta di Susa" where the station list says "Torino Porta Susa".
+        val loose = normalize(viaggiaTrenoName.replace(Regex("\\bdi\\b", RegexOption.IGNORE_CASE), " "))
+        return stations().filter { normalize(it.name.replace(Regex("\\bdi\\b", RegexOption.IGNORE_CASE), " ")) == loose }
+            .singleOrNull()
     }
 
     /** Coordinates of an Italo station by its Italo code (without the `ITALO:` prefix). */

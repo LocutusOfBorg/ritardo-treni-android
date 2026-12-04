@@ -159,8 +159,39 @@ private fun italoBoardEntries(items: List<JsonElement>, arrival: Boolean, day: D
             platform = o.str("Binario"),
             platformExpected = o.str("Binario"),
             done = scheduled != null && scheduled + (delay ?: 0) * 60_000L < now,
+            route = italoRoute(o.str("InfoRoute"), day),
         )
     }
+}
+
+private val routeStopPattern = Regex("""^(.+?)\s*\((\d{1,2})[.:](\d{2})\)$""")
+
+/**
+ * Parses Italo's `InfoRoute`, e.g. "Torino Porta di Susa (13.28) - Milano Centrale (14.30)". A station listed twice
+ * (arrival and departure) is kept once, with its first time.
+ */
+fun italoRoute(text: String?, day: Date): List<TrainStop> {
+    if (text.isNullOrBlank()) return emptyList()
+    val stops = mutableListOf<TrainStop>()
+    text.split(" - ").forEach { part ->
+        val match = routeStopPattern.find(part.trim()) ?: return@forEach
+        val station = italoStationName(match.groupValues[1]) ?: return@forEach
+        if (stops.lastOrNull()?.station == station) return@forEach
+        val scheduled = italoTimeMillis("${match.groupValues[2]}:${match.groupValues[3]}", day)
+        stops += TrainStop(
+            station = station,
+            code = null,
+            kind = "",
+            scheduledMillis = scheduled,
+            actualMillis = null,
+            delayMin = null,
+            platformScheduled = null,
+            platformActual = null,
+            suppressed = false,
+            arrivalScheduledMillis = scheduled,
+        )
+    }
+    return stops
 }
 
 /**

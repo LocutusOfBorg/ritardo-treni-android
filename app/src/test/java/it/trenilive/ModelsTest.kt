@@ -5,6 +5,7 @@ import it.trenilive.domain.TrainStatus
 import it.trenilive.domain.TrainStop
 import it.trenilive.domain.TrainType
 import it.trenilive.domain.etaAt
+import it.trenilive.domain.stopStates
 import it.trenilive.domain.trainTypeOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -24,6 +25,14 @@ class ModelsTest {
     )
 
     private val minute = 60_000L
+
+    @Test
+    fun trenitaliaLongCategoryNamesAreHighSpeed() {
+        assertEquals(TrainType.HIGH_SPEED, trainTypeOf("EC FR", "Trenitalia"))
+        assertEquals(TrainType.HIGH_SPEED, trainTypeOf("FRECCIA  ROSSA", "Trenitalia"))
+        assertEquals(TrainType.INTERCITY, trainTypeOf("INTERCITY NOTTE", "Trenitalia"))
+        assertEquals(TrainType.INTERCITY, trainTypeOf("IC", "Trenitalia"))
+    }
 
     @Test
     fun italoIsDetectedByOperatorWhateverTheCategory() {
@@ -47,6 +56,21 @@ class ModelsTest {
         assertEquals(false, eta?.passed)
         assertEquals(10, eta?.delayMin)
         assertEquals(20 * minute, eta?.expectedMillis)
+    }
+
+    @Test
+    fun italoStopsWithoutPositionArePassedByScheduledTime() {
+        val status = TrainStatus(
+            number = "8143", category = "FR", operator = "Italo", origin = "TORINO PORTA NUOVA", destination = null,
+            delayMin = 0, lastStation = null, lastDetectionMillis = null, arrived = false,
+            stops = listOf(
+                stop("A", "S1", scheduled = 0, actual = null, delay = null),
+                stop("B", "S2", scheduled = 10 * minute, actual = null, delay = null),
+                stop("C", "S3", scheduled = 30 * minute, actual = null, delay = null),
+            ),
+        )
+        val states = status.stopStates(now = 15 * minute).map { it.passed }
+        assertEquals(listOf(true, true, false), states)
     }
 
     @Test

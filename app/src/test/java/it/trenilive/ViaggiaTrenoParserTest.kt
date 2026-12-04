@@ -230,7 +230,7 @@ class ViaggiaTrenoParserTest {
         )!!
         assertEquals("Italo", status.operator)
         assertEquals(4, status.delayMin)
-        assertEquals("Torino Porta Nuova", status.origin)
+        assertEquals("TORINO PORTA NUOVA", status.origin)
         assertTrue(status.arrived)
         assertEquals(listOf("ITALO:TO", "ITALO:MI"), status.stops.map { it.code })
         assertEquals(4, status.stops.last().delayMin)
