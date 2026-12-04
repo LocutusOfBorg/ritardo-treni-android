@@ -91,9 +91,12 @@ class TreniRepository(
                     italoEnds[entry.trainNumber] = status.origin to status.destination
                 }
                 val (knownOrigin, knownDestination) = italoEnds[entry.trainNumber] ?: (null to null)
+                // Same fallback as italoBoardStatus: the board's station and its counterpart fill the ends the feed lacks.
+                val boardOrigin = if (entry.arrival) entry.counterpart else station.name
+                val boardDestination = if (entry.arrival) station.name else entry.counterpart
                 val withEnds = entry.copy(
-                    origin = status?.origin ?: knownOrigin,
-                    destination = status?.destination ?: knownDestination,
+                    origin = status?.origin ?: knownOrigin ?: boardOrigin,
+                    destination = status?.destination ?: knownDestination ?: boardDestination,
                     stop = stop,
                 )
                 val scheduled = entry.scheduledMillis

@@ -20,6 +20,9 @@ const val ITALO_OPERATOR = "Italo"
 /** A station as listed by Italo's own API. */
 data class ItaloStation(val name: String, val code: String, val location: GeoPoint? = null)
 
+/** Italo sends station names in title case, ViaggiaTreno in uppercase; uppercase keeps both sources the same. */
+private fun italoStationName(name: String?): String? = name?.trim()?.uppercase()?.takeIf { it.isNotEmpty() }
+
 /** Station boards from Italo, split into the two tabs. */
 data class ItaloBoard(val arrivals: List<BoardEntry>, val departures: List<BoardEntry>)
 
@@ -82,10 +85,10 @@ fun parseItaloTrain(text: String, day: Date = Date()): TrainStatus? {
         number = schedule.str("TrainNumber").orEmpty(),
         category = ITALO_OPERATOR,
         operator = ITALO_OPERATOR,
-        origin = schedule.str("DepartureStationDescription"),
-        destination = schedule.str("ArrivalStationDescription"),
+        origin = italoStationName(schedule.str("DepartureStationDescription")),
+        destination = italoStationName(schedule.str("ArrivalStationDescription")),
         delayMin = (schedule["Distruption"] as? JsonObject)?.int("DelayAmount"),
-        lastStation = done.lastOrNull()?.str("LocationDescription"),
+        lastStation = italoStationName(done.lastOrNull()?.str("LocationDescription")),
         lastDetectionMillis = if (arrivedAtEnd) {
             lastReachedStop?.arrivalActualMillis
         } else {
@@ -112,7 +115,7 @@ private fun italoStop(o: JsonObject, day: Date, origin: Boolean, reached: Boolea
     val scheduled = arrivalScheduled ?: departureScheduled
     val actual = arrivalActual ?: departureActual
     return TrainStop(
-        station = o.str("LocationDescription").orEmpty(),
+        station = italoStationName(o.str("LocationDescription")).orEmpty(),
         code = o.str("LocationCode")?.let { ITALO_STATION_PREFIX + it },
         kind = "",
         scheduledMillis = scheduled,
@@ -147,7 +150,7 @@ private fun italoBoardEntries(items: List<JsonElement>, arrival: Boolean, day: D
             trainNumber = o.str("Numero").orEmpty(),
             category = ITALO_OPERATOR,
             operator = ITALO_OPERATOR,
-            counterpart = o.str("DescrizioneLocalita"),
+            counterpart = italoStationName(o.str("DescrizioneLocalita")),
             arrival = arrival,
             originCode = ITALO_ORIGIN,
             departureDateMillis = null,
