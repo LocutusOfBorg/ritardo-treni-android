@@ -74,8 +74,10 @@ fun parseItaloTrain(text: String, day: Date = Date()): TrainStatus? {
             italoStop(o, day, origin = code == originCode, reached = code in reachedCodes)
         }
 
-    // Italo has no detection timestamp: the last reached stop's actual time stands in for it.
+    // Italo has no detection timestamp: the last reached stop's time stands in for it. A train still en route was last seen leaving that stop, so its departure time is used; at the final stop the arrival is used.
     val lastReachedCode = done.lastOrNull()?.str("LocationCode")?.let { ITALO_STATION_PREFIX + it }
+    val lastReachedStop = stops.lastOrNull { it.code == lastReachedCode }
+    val arrivedAtEnd = done.isNotEmpty() && pending.isEmpty()
     return TrainStatus(
         number = schedule.str("TrainNumber").orEmpty(),
         category = ITALO_OPERATOR,
@@ -84,8 +86,12 @@ fun parseItaloTrain(text: String, day: Date = Date()): TrainStatus? {
         destination = schedule.str("ArrivalStationDescription"),
         delayMin = (schedule["Distruption"] as? JsonObject)?.int("DelayAmount"),
         lastStation = done.lastOrNull()?.str("LocationDescription"),
-        lastDetectionMillis = stops.lastOrNull { it.code == lastReachedCode }?.actualMillis,
-        arrived = done.isNotEmpty() && pending.isEmpty(),
+        lastDetectionMillis = if (arrivedAtEnd) {
+            lastReachedStop?.arrivalActualMillis
+        } else {
+            lastReachedStop?.departureActualMillis ?: lastReachedStop?.arrivalActualMillis
+        },
+        arrived = arrivedAtEnd,
         stops = stops,
         // Italo has no `nonPartito`: a train with no origin departure time and no reached stop has not left yet.
         notDeparted = done.isEmpty() && departure.firstOrNull()?.str("ActualDepartureTime").isNullOrBlank(),
