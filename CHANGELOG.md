@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.20 (versionCode 20)
+
+- Rebuild of 0.16 for a new Play Console upload. No functional changes.
+
+## 0.16 (versionCode 19)
+
+- Partenze show "Expected departure" for trains not yet departed, and "Actual departure" once they have left. Arrivi use the same wording.
+- Partenze show the expected and actual platform.
+- Cards are green only for trains that have left, so trains not yet departed are no longer shown as green.
+- Italo trains not yet departed are no longer shown as "In transit".
+
 ## 0.15 (versionCode 18)
 
 - Arrivi and Monitor show "Arrived" with the delay for trains that have arrived, and "N min early" for trains arriving before time.
