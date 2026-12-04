@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.CancellationException
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,6 +66,9 @@ fun <T> rememberLoad(vararg keys: Any?, refresh: Int = 0, block: suspend () -> T
     LaunchedEffect(*keys, refresh) {
         load = try {
             Load.Ok(block())
+        } catch (e: CancellationException) {
+            // A newer refresh replaced this one; its result will arrive instead.
+            throw e
         } catch (e: Exception) {
             Load.Failed(e.message.orEmpty())
         }
