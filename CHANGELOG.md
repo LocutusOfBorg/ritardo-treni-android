@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.32 (versionCode 33)
+
+- Tickets: the "Buy ticket" station flow is removed. The Info tab still lists the Trenitalia, Italo and Trenord sites.
+
 ## 0.31 (versionCode 32)
 
 - Tickets: the Stations tab has a "Buy ticket" button. Pick a departure station and a day; today's departures open the operator's booking site when tapped.
