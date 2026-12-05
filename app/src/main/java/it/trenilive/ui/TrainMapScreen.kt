@@ -10,12 +10,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.withTimeoutOrNull
 import it.trenilive.data.StationCatalogue
-import it.trenilive.data.currentLocation
 import it.trenilive.data.hasLocationPermission
+import it.trenilive.data.watchLocation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +40,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.Alignment
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.PullToRefreshBox
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -70,14 +72,21 @@ import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
 
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
-fun TrainMapScreen(repo: TreniRepository, ref: TrainRef, onBack: () -> Unit, onOpenStation: (Station) -> Unit) {
+fun TrainMapScreen(
+    repo: TreniRepository,
+    ref: TrainRef,
+    isFavourite: Boolean,
+    onToggleFavourite: () -> Unit,
+    onBack: () -> Unit,
+    onOpenStation: (Station) -> Unit,
+) {
     val context = LocalContext.current
-    var refreshKey by remember { mutableStateOf(0) }
-    AutoRefresh { refreshKey++ }
+    val refresher = rememberRefresher()
+    AutoRefresh { refresher.refresh() }
     val catalogue = remember { StationCatalogue(context) }
-    val data = rememberLoad(ref.number, ref.originCode, ref.departureMillis, refresh = refreshKey) {
+    val data = rememberLoad(ref.number, ref.originCode, ref.departureMillis, refresher = refresher) {
         val status = repo.trainStatus(ref)
         val locations = repo.stopLocations(status.stops)
         // The last detection can be a station that is not in the stop list; it is then placed from the catalogue.
@@ -85,12 +94,16 @@ fun TrainMapScreen(repo: TreniRepository, ref: TrainRef, onBack: () -> Unit, onO
         MapLoad(status, locations, repo.railLegs(locations.filterNotNull()), detected)
     }
 
-    // Own position is shown only once permission is granted; it is re-read with each refresh.
+    // Own position is live while the map is open, once permission is granted. A null update clears the dot.
     var locateKey by remember { mutableStateOf(0) }
     var myPosition by remember { mutableStateOf<GeoPoint?>(null) }
-    LaunchedEffect(refreshKey, locateKey) {
+    DisposableEffect(locateKey) {
         if (hasLocationPermission(context)) {
-            myPosition = withTimeoutOrNull(LOCATION_TIMEOUT_MS) { currentLocation(context) } ?: myPosition
+            val stop = watchLocation(context) { myPosition = it }
+            onDispose(stop)
+        } else {
+            myPosition = null
+            onDispose {}
         }
     }
     val locationPermissions = rememberLauncherForActivityResult(
@@ -99,11 +112,19 @@ fun TrainMapScreen(repo: TreniRepository, ref: TrainRef, onBack: () -> Unit, onO
         if (granted.values.any { it }) locateKey++
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+    PullToRefreshBox(
+        isRefreshing = refresher.busy && data !is Load.Loading,
+        onRefresh = { refresher.refresh() },
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+    ) {
+    Column(Modifier.fillMaxSize()) {
         ScreenHeader(
             stringResource(R.string.map_title, ref.number),
             onBack = onBack,
-            onRefresh = { refreshKey++ },
+            onRefresh = { refresher.refresh() },
+            refreshing = refresher.busy,
+            isFavourite = isFavourite,
+            onToggleFavourite = onToggleFavourite,
         )
         when (val d = data) {
             Load.Loading -> CenteredProgress()
@@ -126,6 +147,7 @@ fun TrainMapScreen(repo: TreniRepository, ref: TrainRef, onBack: () -> Unit, onO
                 onOpenStation = onOpenStation,
             )
         }
+    }
     }
 }
 
@@ -352,7 +374,6 @@ private fun colorArgb(color: Color): Int = color.toArgb()
 
 /** Blue, distinct from the green and orange stop colours. */
 private val MyPositionColor = Color(0xFF1E88E5)
-private const val LOCATION_TIMEOUT_MS = 15_000L
 
 /** Text shown in a station's map bubble: its time and delay, matching the stop list. */
 private fun stopSnippet(context: Context, stop: TrainStop, delayMin: Int?): String {

@@ -1,5 +1,10 @@
 package it.trenilive.ui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -27,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -34,6 +40,7 @@ import kotlinx.coroutines.CancellationException
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -57,21 +64,40 @@ sealed interface Load<out T> {
 }
 
 /**
+ * Reload trigger shared by a screen's auto-refresh, refresh button and pull-to-refresh.
+ * [busy] is true while a reload is running, so the UI can show progress.
+ */
+class Refresher {
+    internal var tick by mutableIntStateOf(0)
+    var busy by mutableStateOf(false)
+        internal set
+
+    fun refresh() {
+        tick++
+    }
+}
+
+@Composable
+fun rememberRefresher(): Refresher = remember { Refresher() }
+
+/**
  * Loads [block] for the identity [keys]; changing a key resets to [Load.Loading].
- * Changing [refresh] reloads in place, keeping the data on screen until the new result arrives.
+ * Each [refresher] refresh reloads in place, keeping the data on screen until the new result arrives.
  */
 @Composable
-fun <T> rememberLoad(vararg keys: Any?, refresh: Int = 0, block: suspend () -> T): Load<T> {
+fun <T> rememberLoad(vararg keys: Any?, refresher: Refresher? = null, block: suspend () -> T): Load<T> {
     var load by remember(*keys) { mutableStateOf<Load<T>>(Load.Loading) }
-    LaunchedEffect(*keys, refresh) {
+    LaunchedEffect(*keys, refresher?.tick) {
+        refresher?.busy = true
         load = try {
             Load.Ok(block())
         } catch (e: CancellationException) {
-            // A newer refresh replaced this one; its result will arrive instead.
+            // A newer refresh replaced this one; its result will arrive instead, and it clears [Refresher.busy].
             throw e
         } catch (e: Exception) {
             Load.Failed(e.message.orEmpty())
         }
+        refresher?.busy = false
     }
     return load
 }
@@ -91,6 +117,19 @@ fun AutoRefresh(onTick: () -> Unit) {
             latestTick()
         }
     }
+}
+
+/** The refresh icon turns while [spinning], so the user sees that a reload is running. */
+@Composable
+private fun RefreshIcon(spinning: Boolean) {
+    val angle by rememberInfiniteTransition(label = "refresh").animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing)),
+        label = "refreshAngle",
+    )
+    val modifier = if (spinning) Modifier.rotate(angle) else Modifier
+    Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh), modifier = modifier)
 }
 
 /** White search fields stand out on the green background, so they read as places to type. */
@@ -276,6 +315,7 @@ fun ScreenHeader(
     title: String,
     onBack: (() -> Unit)? = null,
     onRefresh: (() -> Unit)? = null,
+    refreshing: Boolean = false,
     isFavourite: Boolean = false,
     onToggleFavourite: (() -> Unit)? = null,
 ) {
@@ -311,7 +351,7 @@ fun ScreenHeader(
             }
             if (onRefresh != null) {
                 IconButton(onClick = onRefresh) {
-                    Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh))
+                    RefreshIcon(spinning = refreshing)
                 }
             }
         }

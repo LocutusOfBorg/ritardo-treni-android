@@ -24,6 +24,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.PullToRefreshBox
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -41,6 +43,7 @@ import kotlinx.coroutines.coroutineScope
 /** One favourite train: its live status, or the error that prevented loading it. */
 private data class Monitored(val ref: TrainRef, val status: Result<TrainStatus>)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MonitorScreen(
     repo: TreniRepository,
@@ -51,8 +54,8 @@ fun MonitorScreen(
 ) {
     var target by remember { mutableStateOf<Station?>(null) }
     var onlyDelayed by remember { mutableStateOf(false) }
-    var refreshKey by remember { mutableStateOf(0) }
-    AutoRefresh { refreshKey++ }
+    val refresher = rememberRefresher()
+    AutoRefresh { refresher.refresh() }
     var pendingRemove by remember { mutableStateOf<Monitored?>(null) }
 
     pendingRemove?.let { monitored ->
@@ -69,7 +72,7 @@ fun MonitorScreen(
             dismissButton = { TextButton(onClick = { pendingRemove = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
-    val loaded = rememberLoad(trains, refresh = refreshKey) {
+    val loaded = rememberLoad(trains, refresher = refresher) {
         coroutineScope {
             trains.map { ref -> async { Monitored(ref, runCatching { repo.trainStatus(ref) }) } }.map { it.await() }
         }
@@ -77,8 +80,17 @@ fun MonitorScreen(
     // A target that was un-favourited must not keep filtering the list.
     val chosen = target?.takeIf { stations.contains(it) }
 
+    PullToRefreshBox(
+        isRefreshing = refresher.busy && loaded !is Load.Loading,
+        onRefresh = { refresher.refresh() },
+        modifier = Modifier.fillMaxSize(),
+    ) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        ScreenHeader(stringResource(R.string.monitor_title), onRefresh = { refreshKey++ })
+        ScreenHeader(
+            stringResource(R.string.monitor_title),
+            onRefresh = { refresher.refresh() },
+            refreshing = refresher.busy,
+        )
         Text(
             stringResource(R.string.monitor_intro),
             style = MaterialTheme.typography.bodySmall,
@@ -151,6 +163,7 @@ fun MonitorScreen(
                 }
             }
         }
+    }
     }
 }
 

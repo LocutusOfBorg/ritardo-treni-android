@@ -114,7 +114,6 @@
     <string name="map_legend_upcoming">Próximas</string>
     <string name="map_legend_me">Tú</string>
     <string name="map_locate_me">Mostrar mi posición</string>
-    <string name="map_last_detected">Último registro: %1$s</string>
     <string name="map_note">ViaggiaTreno no publica la posición en tiempo real del tren, así que el marcador muestra la última estación registrada. Las estaciones sin coordenadas aparecen debajo del mapa.</string>
     <string name="map_no_positions">No hay posiciones de estaciones disponibles para este tren.</string>
     <string name="map_attribution">© OpenStreetMap contributors</string>

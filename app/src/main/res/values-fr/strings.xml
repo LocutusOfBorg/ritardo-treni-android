@@ -114,7 +114,6 @@
     <string name="map_legend_upcoming">À venir</string>
     <string name="map_legend_me">Vous</string>
     <string name="map_locate_me">Afficher ma position</string>
-    <string name="map_last_detected">Dernière détection : %1$s</string>
     <string name="map_note">ViaggiaTreno ne publie pas la position en temps réel du train : le repère indique la dernière gare détectée. Les gares sans coordonnées sont listées sous la carte.</string>
     <string name="map_no_positions">Les positions des gares ne sont pas disponibles pour ce train.</string>
     <string name="map_attribution">© OpenStreetMap contributors</string>

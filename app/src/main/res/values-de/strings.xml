@@ -114,7 +114,6 @@
     <string name="map_legend_upcoming">Kommend</string>
     <string name="map_legend_me">Du</string>
     <string name="map_locate_me">Meine Position anzeigen</string>
-    <string name="map_last_detected">Letzte Erfassung: %1$s</string>
     <string name="map_note">ViaggiaTreno veröffentlicht keine Live-Position des Zuges, daher zeigt die Markierung den zuletzt erfassten Bahnhof. Bahnhöfe ohne Koordinaten stehen unter der Karte.</string>
     <string name="map_no_positions">Für diesen Zug sind keine Bahnhofspositionen verfügbar.</string>
     <string name="map_attribution">© OpenStreetMap contributors</string>

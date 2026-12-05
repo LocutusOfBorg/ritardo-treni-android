@@ -114,7 +114,6 @@
     <string name="map_legend_upcoming">Prossime</string>
     <string name="map_legend_me">Tu</string>
     <string name="map_locate_me">Mostra la mia posizione</string>
-    <string name="map_last_detected">Ultimo rilevamento: %1$s</string>
     <string name="map_note">ViaggiaTreno non pubblica la posizione in tempo reale del treno, quindi il segnaposto indica l\'ultima stazione rilevata. Le stazioni senza coordinate sono elencate sotto la mappa.</string>
     <string name="map_no_positions">Per questo treno non sono disponibili le posizioni delle stazioni.</string>
     <string name="map_attribution">© OpenStreetMap contributors</string>

@@ -1,11 +1,16 @@
 package it.trenilive
 
+import it.trenilive.domain.GeoPoint
+import it.trenilive.domain.LocatedStation
 import it.trenilive.domain.Station
+import it.trenilive.domain.TrackPosition
 import it.trenilive.domain.TrainStatus
 import it.trenilive.domain.TrainStop
 import it.trenilive.domain.TrainType
+import it.trenilive.domain.catalogueLocation
 import it.trenilive.domain.etaAt
 import it.trenilive.domain.lastDetectedIndex
+import it.trenilive.domain.nearestTrackPosition
 import it.trenilive.domain.stopStates
 import it.trenilive.domain.trainTypeOf
 import org.junit.Assert.assertEquals
@@ -96,5 +101,21 @@ class ModelsTest {
             stops = listOf(stop("A", "S1", scheduled = 0, actual = null, delay = 0)),
         )
         assertNull(status.etaAt(Station("Z", "S9")))
+    }
+
+    @Test
+    fun detectedPointSnapsToNearestTrackVertexOfItsLeg() {
+        val legs = listOf(
+            listOf(GeoPoint(44.0, 7.0), GeoPoint(44.1, 7.1)),
+            listOf(GeoPoint(44.2, 7.2), GeoPoint(44.3, 7.3), GeoPoint(44.4, 7.4)),
+        )
+        assertEquals(TrackPosition(leg = 1, vertex = 1), nearestTrackPosition(legs, GeoPoint(44.3, 7.31)))
+    }
+
+    @Test
+    fun catalogueMatchesStationNameDespiteApostropheAndAccent() {
+        val catalogue = listOf(LocatedStation(Station("TRINITÀ", "S9"), GeoPoint(44.6, 7.6)))
+        assertEquals(GeoPoint(44.6, 7.6), catalogueLocation(catalogue, "TRINITA'"))
+        assertNull(catalogueLocation(catalogue, "FOSSANO"))
     }
 }

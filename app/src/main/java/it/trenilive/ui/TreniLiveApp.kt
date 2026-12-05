@@ -163,6 +163,8 @@ fun TreniLiveApp(repo: TreniRepository = remember { TreniRepository() }) {
                     is Detail.Map -> TrainMapScreen(
                         repo,
                         detail.ref,
+                        isFavourite = favouriteTrains.contains(detail.ref),
+                        onToggleFavourite = { toggleFavouriteTrain(detail.ref) },
                         onBack = ::back,
                         onOpenStation = { open(Detail.Board(it)) },
                     )
@@ -197,6 +199,7 @@ fun TreniLiveApp(repo: TreniRepository = remember { TreniRepository() }) {
                         recents = recents.toList(),
                         favourites = favouriteTrains.toList(),
                         onOpenTrain = { open(Detail.Train(it)) },
+                        onRemoveFavourite = ::toggleFavouriteTrain,
                         onRemoveRecent = ::removeRecentTrain,
                         onClearRecents = ::clearRecentTrains,
                     )

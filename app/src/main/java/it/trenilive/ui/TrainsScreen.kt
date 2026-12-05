@@ -25,6 +25,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.PullToRefreshBox
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -51,11 +53,13 @@ fun TrainsScreen(
     recents: List<RecentTrain>,
     favourites: List<TrainRef>,
     onOpenTrain: (TrainRef) -> Unit,
+    onRemoveFavourite: (TrainRef) -> Unit,
     onRemoveRecent: (TrainRef) -> Unit,
     onClearRecents: () -> Unit,
 ) {
     val trimmed = query.trim()
     var pendingRemove by remember { mutableStateOf<RecentTrain?>(null) }
+    var pendingFavourite by remember { mutableStateOf<TrainRef?>(null) }
     val results = rememberLoad(trimmed) {
         if (trimmed.isEmpty()) {
             emptyList<TrainSearchResult>()
@@ -74,6 +78,17 @@ fun TrainsScreen(
                 pendingRemove = null
             },
             onDismiss = { pendingRemove = null },
+        )
+    }
+    pendingFavourite?.let { ref ->
+        ConfirmRemoveDialog(
+            title = stringResource(R.string.remove_favourite_title),
+            text = stringResource(R.string.remove_favourite_text, stringResource(R.string.train_title, ref.number)),
+            onConfirm = {
+                onRemoveFavourite(ref)
+                pendingFavourite = null
+            },
+            onDismiss = { pendingFavourite = null },
         )
     }
 
@@ -105,7 +120,12 @@ fun TrainsScreen(
                         )
                     }
                     items(favourites) { ref ->
-                        Card(Modifier.fillMaxWidth().clickable { onOpenTrain(ref) }) {
+                        Card(
+                            Modifier.fillMaxWidth().combinedClickable(
+                                onClick = { onOpenTrain(ref) },
+                                onLongClick = { pendingFavourite = ref },
+                            ),
+                        ) {
                             Text(
                                 stringResource(R.string.train_title, ref.number),
                                 fontWeight = FontWeight.Bold,
@@ -166,6 +186,7 @@ fun TrainsScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TrainDetailScreen(
     repo: TreniRepository,
@@ -176,24 +197,31 @@ fun TrainDetailScreen(
     onOpenStation: (Station) -> Unit,
     onOpenMap: () -> Unit,
 ) {
-    var refreshKey by remember { mutableStateOf(0) }
-    AutoRefresh { refreshKey++ }
-    val status = rememberLoad(ref.number, ref.originCode, ref.departureMillis, refresh = refreshKey) {
+    val refresher = rememberRefresher()
+    AutoRefresh { refresher.refresh() }
+    val status = rememberLoad(ref.number, ref.originCode, ref.departureMillis, refresher = refresher) {
         repo.trainStatus(ref)
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        ScreenHeader(
-            stringResource(R.string.train_title, ref.number),
-            onBack = onBack,
-            onRefresh = { refreshKey++ },
-            isFavourite = isFavourite,
-            onToggleFavourite = onToggleFavourite,
-        )
-        when (val s = status) {
-            Load.Loading -> CenteredProgress()
-            is Load.Failed -> ErrorText(s.message)
-            is Load.Ok -> TrainStatusContent(s.value, onOpenStation, onOpenMap)
+    PullToRefreshBox(
+        isRefreshing = refresher.busy && status !is Load.Loading,
+        onRefresh = { refresher.refresh() },
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+            ScreenHeader(
+                stringResource(R.string.train_title, ref.number),
+                onBack = onBack,
+                onRefresh = { refresher.refresh() },
+                refreshing = refresher.busy,
+                isFavourite = isFavourite,
+                onToggleFavourite = onToggleFavourite,
+            )
+            when (val s = status) {
+                Load.Loading -> CenteredProgress()
+                is Load.Failed -> ErrorText(s.message)
+                is Load.Ok -> TrainStatusContent(s.value, onOpenStation, onOpenMap)
+            }
         }
     }
 }

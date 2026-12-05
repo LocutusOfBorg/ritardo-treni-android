@@ -37,6 +37,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.PullToRefreshBox
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -285,6 +287,7 @@ fun RecentHeader(title: String, onClear: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StationBoardScreen(
     repo: TreniRepository,
@@ -298,13 +301,13 @@ fun StationBoardScreen(
     onBack: () -> Unit,
     onOpenTrain: (TrainRef) -> Unit,
 ) {
-    var refreshKey by remember { mutableStateOf(0) }
-    AutoRefresh { refreshKey++ }
+    val refresher = rememberRefresher()
+    AutoRefresh { refresher.refresh() }
     var typeFilter by remember { mutableStateOf<TrainType?>(null) }
     var hideCancelled by remember { mutableStateOf(false) }
     var hidePassed by remember { mutableStateOf(false) }
     var pendingMonitor by remember { mutableStateOf<BoardEntry?>(null) }
-    val board = rememberLoad(station.code, arrivals, refresh = refreshKey) { repo.stationBoard(station, arrivals) }
+    val board = rememberLoad(station.code, arrivals, refresher = refresher) { repo.stationBoard(station, arrivals) }
 
     pendingMonitor?.let { entry ->
         val ref = refOf(entry)
@@ -322,11 +325,17 @@ fun StationBoardScreen(
         )
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+    PullToRefreshBox(
+        isRefreshing = refresher.busy && board !is Load.Loading,
+        onRefresh = { refresher.refresh() },
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+    ) {
+    Column(Modifier.fillMaxSize()) {
         ScreenHeader(
             station.name,
             onBack = onBack,
-            onRefresh = { refreshKey++ },
+            onRefresh = { refresher.refresh() },
+            refreshing = refresher.busy,
             isFavourite = isFavourite,
             onToggleFavourite = onToggleFavourite,
         )
@@ -391,6 +400,7 @@ fun StationBoardScreen(
                 }
             }
         }
+    }
     }
 }
 
