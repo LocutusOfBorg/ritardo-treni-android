@@ -52,6 +52,7 @@
     <string name="in_transit">En route</string>
     <string name="not_departed">Pas encore parti</string>
     <string name="last_detection">Dernière détection : %1$s à %2$s</string>
+    <string name="arrived_at_station">Arrivé à %1$s à %2$s</string>
     <string name="stop_cancelled">Arrêt supprimé</string>
     <string name="train_cancelled">Train supprimé</string>
     <string name="stop_actual_scheduled">Réel %1$s · prévu %2$s</string>
@@ -129,6 +130,7 @@
     <string name="notif_stop">Arrêter</string>
     <string name="notif_failed">Mise à jour impossible</string>
     <string name="notif_last_seen">dernier relevé %1$s</string>
+    <string name="notif_from">Au départ de %1$s</string>
     <string name="track_add">Notifier pour ce train</string>
     <string name="track_remove">Ne plus notifier pour ce train</string>
 </resources>

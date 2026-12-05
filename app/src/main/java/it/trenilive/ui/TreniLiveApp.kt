@@ -70,7 +70,11 @@ private sealed interface Detail {
 private const val MAX_RECENTS = 10
 
 @Composable
-fun TreniLiveApp(repo: TreniRepository = remember { TreniRepository() }) {
+fun TreniLiveApp(
+    repo: TreniRepository = remember { TreniRepository() },
+    openTrain: TrainRef? = null,
+    onTrainOpened: () -> Unit = {},
+) {
     val context = LocalContext.current
     val prefs = remember { AppPrefs(context) }
     var tabIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -175,6 +179,13 @@ fun TreniLiveApp(repo: TreniRepository = remember { TreniRepository() }) {
     }
     fun back() {
         history.removeLastOrNull()
+    }
+
+    LaunchedEffect(openTrain) {
+        openTrain?.let {
+            open(Detail.Map(it))
+            onTrainOpened()
+        }
     }
 
     fun pickStation(station: Station) {

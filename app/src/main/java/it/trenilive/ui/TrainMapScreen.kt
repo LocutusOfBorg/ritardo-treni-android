@@ -210,7 +210,7 @@ private fun TrainMapContent(
             Text(stringResource(R.string.map_no_positions), style = MaterialTheme.typography.bodyMedium)
         } else {
             Box {
-                RouteMap(status, located, states, lastIndex, focus, legs, detections, me)
+                RouteMap(status, located, states, lastIndex, focus, legs, detections, me, onOpenStation)
                 if (hasLocationHardware(LocalContext.current)) IconButton(
                     onClick = onLocate,
                     modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(40.dp)
@@ -237,7 +237,11 @@ private fun TrainMapContent(
         }
         status.lastStation?.let { last ->
             Text(
-                stringResource(R.string.last_detection, last, formatTime(status.lastDetectionMillis)),
+                if (status.arrived) {
+                    stringResource(R.string.arrived_at_station, last, formatTime(status.lastDetectionMillis))
+                } else {
+                    stringResource(R.string.last_detection, last, formatTime(status.lastDetectionMillis))
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -305,6 +309,7 @@ private fun RouteMap(
     legs: List<List<GeoPoint>?>,
     detections: List<DetectedStation>,
     me: GeoPoint?,
+    onOpenStation: (Station) -> Unit,
 ) {
     val appliedFocus = remember { arrayOfNulls<MapFocus>(1) }
     AndroidView(
@@ -370,10 +375,13 @@ private fun RouteMap(
                         relatedObject = index
                         icon = dotIcon(map.context, color, size)
                         setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                        title = status.stops[index].station
-                        snippet = stopSnippet(map.context, status.stops[index], states[index].delayMin)
                         setOnMarkerClickListener { marker, _ ->
-                            marker.showInfoWindow()
+                            val code = status.stops[index].code
+                            if (code != null) {
+                                onOpenStation(Station(status.stops[index].station, code))
+                            } else {
+                                marker.showInfoWindow()
+                            }
                             true
                         }
                     },

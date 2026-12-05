@@ -141,13 +141,14 @@ class TrackingService : Service() {
             result.isFailure -> getString(R.string.notif_failed)
             else -> describe(result.getOrThrow())
         }
+        val origin = result?.getOrNull()?.origin
+        val expanded = listOfNotNull(text, origin?.let { getString(R.string.notif_from, it) }).joinToString("\n")
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notify_train)
             .setContentTitle(title)
             .setContentText(text)
-            .setContentIntent(
-                PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE),
-            )
+            .setStyle(NotificationCompat.BigTextStyle().bigText(expanded))
+            .setContentIntent(openTrainIntent(ref))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
@@ -165,18 +166,30 @@ class TrackingService : Service() {
         .build()
 
     private fun describe(status: TrainStatus): String {
-        val state = when {
+        val delay = when {
             status.cancelled -> getString(R.string.train_cancelled)
             status.delayMin == null -> getString(R.string.not_available)
+            // Same wording as DelayChip, so an arrived train doesn't read "on time".
+            status.arrived && status.delayMin < 0 -> getString(R.string.delay_early, status.delayMin)
             status.delayMin <= 0 -> getString(R.string.delay_on_time)
             else -> getString(R.string.delay_minutes, status.delayMin)
         }
+        val state = if (status.arrived) getString(R.string.arrived_with_delay, getString(R.string.arrived), delay) else delay
         val lastSeen = status.lastStation?.let { " · " + getString(R.string.notif_last_seen, it) }.orEmpty()
         return "$state$lastSeen"
     }
 
     /** Each train's notification has its own request code, so its Stop action carries that train's extras. */
     private fun notificationId(ref: TrainRef): Int = ID_BASE + (ref.hashCode() and 0x0FFFFFFF)
+
+    /** Opens the app on this train's map, so the intent carries the train's ref. */
+    private fun openTrainIntent(ref: TrainRef): PendingIntent {
+        val intent = Intent(this, MainActivity::class.java)
+            .putExtra(EXTRA_NUMBER, ref.number)
+            .putExtra(EXTRA_ORIGIN, ref.originCode)
+            .putExtra(EXTRA_DEPARTURE, ref.departureMillis)
+        return PendingIntent.getActivity(this, notificationId(ref), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
 
     private fun untrackIntent(ref: TrainRef): PendingIntent {
         val intent = Intent(this, TrackingService::class.java)
@@ -196,9 +209,9 @@ class TrackingService : Service() {
         private const val ACTION_START = "it.trenilive.tracking.START"
         private const val ACTION_REFRESH = "it.trenilive.tracking.REFRESH"
         private const val ACTION_UNTRACK = "it.trenilive.tracking.UNTRACK"
-        private const val EXTRA_NUMBER = "number"
-        private const val EXTRA_ORIGIN = "origin"
-        private const val EXTRA_DEPARTURE = "departure"
+        internal const val EXTRA_NUMBER = "number"
+        internal const val EXTRA_ORIGIN = "origin"
+        internal const val EXTRA_DEPARTURE = "departure"
         private const val CHANNEL_ID = "tracked_trains_default"
         private const val OLD_CHANNEL_ID = "tracked_trains"
         private const val FALLBACK_ID = 1

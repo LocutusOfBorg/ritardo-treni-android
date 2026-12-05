@@ -52,6 +52,7 @@
     <string name="in_transit">In transit</string>
     <string name="not_departed">Not departed yet</string>
     <string name="last_detection">Last detection: %1$s at %2$s</string>
+    <string name="arrived_at_station">Arrived at %1$s at %2$s</string>
     <string name="stop_cancelled">Stop cancelled</string>
     <string name="train_cancelled">Train cancelled</string>
     <string name="stop_actual_scheduled">Actual %1$s · scheduled %2$s</string>
@@ -68,7 +69,7 @@
     <string name="info_title">Info</string>
     <string name="news_title">Network news</string>
     <string name="changelog_title">Changelog</string>
-    <string name="changelog_text">0.27: the what\'s-new screen lists only the changes in the latest version.</string>
+    <string name="changelog_text">0.29: notifications say "arrived" for a train that has arrived and show the departing station. Tapping a station on the map opens its arrivals and departures. 0.28: the map looks up stations that ViaggiaTreno does not place, by name, so stops such as those between Torino Porta Susa and Ciriè appear.</string>
     <string name="news_empty">No news at the moment.</string>
     <string name="note_trenitalia_title">Trenitalia (incl. Frecce, Intercity, Regional)</string>
     <string name="note_trenitalia">Departures, arrivals and delays by station and by train, with stops and platforms, from RFI\'s ViaggiaTreno service.</string>
@@ -130,6 +131,7 @@
     <string name="notif_stop">Stop</string>
     <string name="notif_failed">Could not update</string>
     <string name="notif_last_seen">last seen %1$s</string>
+    <string name="notif_from">From %1$s</string>
     <string name="track_add">Notify about this train</string>
     <string name="track_remove">Stop notifying about this train</string>
 </resources>

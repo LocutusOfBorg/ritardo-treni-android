@@ -52,6 +52,7 @@
     <string name="in_transit">In viaggio</string>
     <string name="not_departed">Non ancora partito</string>
     <string name="last_detection">Ultimo rilevamento: %1$s alle %2$s</string>
+    <string name="arrived_at_station">Arrivato a %1$s alle %2$s</string>
     <string name="stop_cancelled">Fermata soppressa</string>
     <string name="train_cancelled">Treno cancellato</string>
     <string name="stop_actual_scheduled">Effettiva %1$s · programmata %2$s</string>
@@ -68,7 +69,7 @@
     <string name="info_title">Info</string>
     <string name="news_title">Notizie dalla rete</string>
     <string name="changelog_title">Novità delle versioni</string>
-    <string name="changelog_text">0.27: la schermata delle novità mostra solo le modifiche dell\'ultima versione.</string>
+    <string name="changelog_text">0.29: le notifiche dicono "arrivato" per un treno già arrivato e mostrano la stazione di partenza. Toccando una stazione sulla mappa si aprono arrivi e partenze. 0.28: la mappa cerca per nome le stazioni che ViaggiaTreno non posiziona, così compaiono fermate come quelle tra Torino Porta Susa e Ciriè.</string>
     <string name="news_empty">Nessuna notizia al momento.</string>
     <string name="note_trenitalia_title">Trenitalia (incluse Frecce, Intercity, Regionali)</string>
     <string name="note_trenitalia">Partenze, arrivi, ritardi per stazione e per treno con fermate e binari, dal servizio ViaggiaTreno di RFI.</string>
@@ -130,6 +131,7 @@
     <string name="notif_stop">Ferma</string>
     <string name="notif_failed">Aggiornamento non riuscito</string>
     <string name="notif_last_seen">ultimo rilevamento %1$s</string>
+    <string name="notif_from">Da %1$s</string>
     <string name="track_add">Notifica questo treno</string>
     <string name="track_remove">Smetti di notificare questo treno</string>
 </resources>

@@ -257,7 +257,11 @@ private fun TrainStatusContent(status: TrainStatus, onOpenStation: (Station) -> 
                     val last = status.lastStation
                     if (last != null) {
                         Text(
-                            stringResource(R.string.last_detection, last, formatTime(status.lastDetectionMillis)),
+                            if (status.arrived) {
+                                stringResource(R.string.arrived_at_station, last, formatTime(status.lastDetectionMillis))
+                            } else {
+                                stringResource(R.string.last_detection, last, formatTime(status.lastDetectionMillis))
+                            },
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }

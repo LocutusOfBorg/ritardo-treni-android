@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.29 (versionCode 29)
+
+- Notifications: a train that has arrived says "arrived" instead of "on time", and the notification shows the departing station.
+- Map: tapping a station opens its arrivals and departures view.
+- Map and list: the last detection says "arrived at" once the train has arrived.
+
+## 0.28 (versionCode 28)
+
+- Map: stops that ViaggiaTreno does not place are looked up by station name, so stations such as those between Torino Porta Susa and Ciriè appear on the map.
+
 ## 0.27 (versionCode 27)
 
 - Info: the "Novità delle versioni" screen now lists the recent changes instead of the 0.22 notes.

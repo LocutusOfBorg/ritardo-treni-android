@@ -27,6 +27,7 @@ class TreniRepository(
     private val viaggiaTreno: ViaggiaTrenoApi = ViaggiaTrenoApi(),
     private val italo: ItaloApi = ItaloApi(),
     private val rail: RailRoutingApi = RailRoutingApi(),
+    private val stationSearch: StationSearchApi = StationSearchApi(),
 ) {
     /** Italo board rows by train number, with the station they were listed at. */
     private val italoBoardEntries = ConcurrentHashMap<String, Pair<String, BoardEntry>>()
@@ -221,7 +222,7 @@ class TreniRepository(
 
     /** Coordinates for each stop, in route order. An entry is null when the station has no known position. */
     suspend fun stopLocations(stops: List<TrainStop>): List<GeoPoint?> = coroutineScope {
-        stops.map { stop -> async { stop.code?.let { locate(it) } } }.awaitAll()
+        stops.map { stop -> async { locate(stop.code, stop.station) } }.awaitAll()
     }
 
     /**
@@ -250,16 +251,22 @@ class TreniRepository(
         return track
     }
 
-    private suspend fun locate(code: String): GeoPoint? {
-        locations[code]?.let { return it }
-        val point = runCatching {
-            if (code.startsWith(ITALO_STATION_PREFIX)) {
-                italo.stationLocation(code.removePrefix(ITALO_STATION_PREFIX))
-            } else {
-                viaggiaTreno.stationLocation(code)
-            }
-        }.getOrNull()?.takeIf { it.isInItaly() } ?: return null
-        locations[code] = point
+    /** Position from the operator's API; when it has none, the railway station is looked up by name. */
+    private suspend fun locate(code: String?, name: String): GeoPoint? {
+        val key = code ?: "name:$name"
+        locations[key]?.let { return it }
+        val fromApi = code?.let {
+            runCatching {
+                if (it.startsWith(ITALO_STATION_PREFIX)) {
+                    italo.stationLocation(it.removePrefix(ITALO_STATION_PREFIX))
+                } else {
+                    viaggiaTreno.stationLocation(it)
+                }
+            }.getOrNull()?.takeIf { point -> point.isInItaly() }
+        }
+        val point = fromApi ?: runCatching { stationSearch.stationLocation(name) }.getOrNull()?.takeIf { it.isInItaly() }
+            ?: return null
+        locations[key] = point
         return point
     }
 
