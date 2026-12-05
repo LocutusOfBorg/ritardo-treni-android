@@ -68,7 +68,7 @@
     <string name="info_title">Info</string>
     <string name="news_title">Notizie dalla rete</string>
     <string name="changelog_title">Novità delle versioni</string>
-    <string name="changelog_text">0.27: la schermata delle novità mostra le modifiche recenti. 0.26: togliendo una notifica di un treno con lo swipe, il treno smette di essere monitorato e la campanella si spegne. Le campanelle si aggiornano subito quando si ferma il monitoraggio o si fa lo swipe, senza riaprire l\'app.</string>
+    <string name="changelog_text">0.27: la schermata delle novità mostra solo le modifiche dell\'ultima versione.</string>
     <string name="news_empty">Nessuna notizia al momento.</string>
     <string name="note_trenitalia_title">Trenitalia (incluse Frecce, Intercity, Regionali)</string>
     <string name="note_trenitalia">Partenze, arrivi, ritardi per stazione e per treno con fermate e binari, dal servizio ViaggiaTreno di RFI.</string>
