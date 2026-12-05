@@ -13,7 +13,7 @@
     <string name="delay_early">%1$d Min.</string>
     <string name="arrived_with_delay">%1$s · %2$s</string>
     <string name="stations_title">Bahnhöfe</string>
-    <string name="station_search_hint">Bahnhof suchen (z. B. Mailand, Rom)</string>
+    <string name="station_search_hint">Bahnhof oder Zugnummer (z. B. Mailand, 9959)</string>
     <string name="stations_intro">Abfahrts- und Ankunftstafeln mit Live-Verspätungen.</string>
     <string name="nearby_button">In der Nähe</string>
     <string name="nearby_title">Bahnhöfe in der Nähe</string>
@@ -30,7 +30,6 @@
     <string name="platform_label">Gleis %1$s</string>
     <string name="load_error">Daten konnten nicht geladen werden: %1$s</string>
     <string name="trains_title">Züge</string>
-    <string name="train_search_hint">Nach Zugnummer suchen (z. B. 9959)</string>
     <string name="trains_intro">Verspätung, Halte und Gleise des Zugs auf seiner heutigen Fahrt.</string>
     <string name="recent_trains">Zuletzt</string>
     <string name="recent_stations">Zuletzt gesuchte Bahnhöfe</string>
@@ -114,7 +113,6 @@
     <string name="map_legend_upcoming">Kommend</string>
     <string name="map_legend_me">Du</string>
     <string name="map_not_a_stop">Kein Halt: Der Zug fährt hier durch, ohne zu halten. Erkannt um %1$s</string>
-    <string name="map_locate_me">Meine Position anzeigen</string>
     <string name="map_note">ViaggiaTreno veröffentlicht keine Live-Position des Zuges, daher zeigt die Markierung den zuletzt erfassten Bahnhof. Bahnhöfe ohne Koordinaten stehen unter der Karte.</string>
     <string name="map_no_positions">Für diesen Zug sind keine Bahnhofspositionen verfügbar.</string>
     <string name="map_attribution">© OpenStreetMap contributors</string>

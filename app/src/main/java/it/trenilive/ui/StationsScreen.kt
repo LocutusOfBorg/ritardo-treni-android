@@ -55,6 +55,7 @@ import it.trenilive.domain.ITALO_ORIGIN
 import it.trenilive.domain.NearbyStation
 import it.trenilive.domain.Station
 import it.trenilive.domain.TrainRef
+import it.trenilive.domain.TrainSearchResult
 import it.trenilive.domain.TrainType
 import it.trenilive.domain.trainTypeOf
 import kotlinx.coroutines.delay
@@ -76,8 +77,10 @@ fun StationSearchScreen(
     onRemoveRecent: (Station) -> Unit,
     onRemoveFavourite: (Station) -> Unit,
     onClearRecent: () -> Unit,
+    onOpenTrain: (TrainRef) -> Unit,
 ) {
     val trimmed = query.trim()
+    val isTrainNumber = trimmed.length >= 3 && trimmed.all { it.isDigit() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val catalogue = remember { StationCatalogue(context) }
@@ -87,11 +90,19 @@ fun StationSearchScreen(
     var nearbyMessage by remember { mutableStateOf<Int?>(null) }
     var locating by remember { mutableStateOf(false) }
     val results = rememberLoad(trimmed) {
-        if (trimmed.length < 2) {
+        if (trimmed.length < 2 || isTrainNumber || trimmed.all { it.isDigit() }) {
             emptyList<Station>()
         } else {
             delay(300)
             repo.searchStations(trimmed)
+        }
+    }
+    val trainResults = rememberLoad(trimmed) {
+        if (!isTrainNumber) {
+            emptyList<TrainSearchResult>()
+        } else {
+            delay(300)
+            repo.findTrain(trimmed)
         }
     }
 
@@ -168,7 +179,15 @@ fun StationSearchScreen(
             enabled = !locating,
             modifier = Modifier.padding(bottom = 8.dp),
         ) { Text(stringResource(R.string.nearby_button)) }
-        when (val r = results) {
+        if (isTrainNumber) {
+            when (val t = trainResults) {
+                Load.Loading -> CenteredProgress()
+                is Load.Failed -> ErrorText(t.message)
+                is Load.Ok -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(t.value) { result -> TrainResultCard(result, onOpenTrain) }
+                }
+            }
+        } else when (val r = results) {
             Load.Loading -> CenteredProgress()
             is Load.Failed -> ErrorText(r.message)
             is Load.Ok -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {

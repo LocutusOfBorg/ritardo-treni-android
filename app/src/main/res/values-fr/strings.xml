@@ -13,7 +13,7 @@
     <string name="delay_early">%1$d min</string>
     <string name="arrived_with_delay">%1$s · %2$s</string>
     <string name="stations_title">Gares</string>
-    <string name="station_search_hint">Rechercher une gare (ex. Milan, Rome)</string>
+    <string name="station_search_hint">Gare ou numéro de train (ex. Milan, 9959)</string>
     <string name="stations_intro">Tableau des départs et arrivées avec les retards en temps réel.</string>
     <string name="nearby_button">À proximité</string>
     <string name="nearby_title">Gares à proximité</string>
@@ -30,7 +30,6 @@
     <string name="platform_label">voie %1$s</string>
     <string name="load_error">Impossible de charger les données : %1$s</string>
     <string name="trains_title">Trains</string>
-    <string name="train_search_hint">Rechercher par numéro de train (ex. 9959)</string>
     <string name="trains_intro">Retard, arrêts et voies du train pour sa course d\'aujourd\'hui.</string>
     <string name="recent_trains">Récents</string>
     <string name="recent_stations">Gares récentes</string>
@@ -114,7 +113,6 @@
     <string name="map_legend_upcoming">À venir</string>
     <string name="map_legend_me">Vous</string>
     <string name="map_not_a_stop">Pas un arrêt : le train passe sans s\'arrêter. Détecté à %1$s</string>
-    <string name="map_locate_me">Afficher ma position</string>
     <string name="map_note">ViaggiaTreno ne publie pas la position en temps réel du train : le repère indique la dernière gare détectée. Les gares sans coordonnées sont listées sous la carte.</string>
     <string name="map_no_positions">Les positions des gares ne sont pas disponibles pour ce train.</string>
     <string name="map_attribution">© OpenStreetMap contributors</string>

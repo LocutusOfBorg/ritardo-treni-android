@@ -66,7 +66,6 @@ fun TreniLiveApp(repo: TreniRepository = remember { TreniRepository() }) {
     val prefs = remember { AppPrefs(context) }
     var tabIndex by rememberSaveable { mutableIntStateOf(0) }
     var stationQuery by rememberSaveable { mutableStateOf("") }
-    var trainQuery by rememberSaveable { mutableStateOf("") }
     var boardArrivals by rememberSaveable { mutableStateOf(false) }
     val history = remember { mutableStateListOf<Detail>() }
     val recents = remember { mutableStateListOf<RecentTrain>().apply { addAll(prefs.recentTrains()) } }
@@ -191,11 +190,9 @@ fun TreniLiveApp(repo: TreniRepository = remember { TreniRepository() }) {
                         onRemoveRecent = ::removeRecentStation,
                         onRemoveFavourite = ::toggleFavouriteStation,
                         onClearRecent = ::clearRecentStations,
+                        onOpenTrain = { open(Detail.Train(it)) },
                     )
                     Tab.TRAINS -> TrainsScreen(
-                        repo,
-                        query = trainQuery,
-                        onQueryChange = { trainQuery = it },
                         recents = recents.toList(),
                         favourites = favouriteTrains.toList(),
                         onOpenTrain = { open(Detail.Train(it)) },

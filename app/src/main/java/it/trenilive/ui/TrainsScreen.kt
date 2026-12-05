@@ -17,7 +17,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,14 +41,10 @@ import it.trenilive.domain.TrainStatus
 import it.trenilive.domain.TrainStop
 import it.trenilive.domain.lastDetectedIndex
 import it.trenilive.domain.stopStates
-import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TrainsScreen(
-    repo: TreniRepository,
-    query: String,
-    onQueryChange: (String) -> Unit,
     recents: List<RecentTrain>,
     favourites: List<TrainRef>,
     onOpenTrain: (TrainRef) -> Unit,
@@ -57,17 +52,8 @@ fun TrainsScreen(
     onRemoveRecent: (TrainRef) -> Unit,
     onClearRecents: () -> Unit,
 ) {
-    val trimmed = query.trim()
     var pendingRemove by remember { mutableStateOf<RecentTrain?>(null) }
     var pendingFavourite by remember { mutableStateOf<TrainRef?>(null) }
-    val results = rememberLoad(trimmed) {
-        if (trimmed.isEmpty()) {
-            emptyList<TrainSearchResult>()
-        } else {
-            delay(300)
-            repo.findTrain(trimmed)
-        }
-    }
 
     pendingRemove?.let { recent ->
         ConfirmRemoveDialog(
@@ -94,94 +80,84 @@ fun TrainsScreen(
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         ScreenHeader(stringResource(R.string.trains_title))
-        OutlinedTextField(
-            value = query,
-            onValueChange = onQueryChange,
-            label = { Text(stringResource(R.string.train_search_hint)) },
-            singleLine = true,
-            colors = searchFieldColors(),
-            modifier = Modifier.fillMaxWidth(),
-        )
         Text(
             stringResource(R.string.trains_intro),
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
         )
-        when (val r = results) {
-            Load.Loading -> CenteredProgress()
-            is Load.Failed -> ErrorText(r.message)
-            is Load.Ok -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (trimmed.isEmpty() && favourites.isNotEmpty()) {
-                    item {
-                        Text(
-                            stringResource(R.string.favourites_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                    items(favourites) { ref ->
-                        Card(
-                            Modifier.fillMaxWidth().combinedClickable(
-                                onClick = { onOpenTrain(ref) },
-                                onLongClick = { pendingFavourite = ref },
-                            ),
-                        ) {
-                            Text(
-                                stringResource(R.string.train_title, ref.number),
-                                fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.padding(16.dp),
-                            )
-                        }
-                    }
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (favourites.isNotEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.favourites_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
-                val recentOnly = recents.filterNot { it.ref in favourites }
-                if (trimmed.isEmpty() && recentOnly.isNotEmpty()) {
-                    item {
-                        RecentHeader(
-                            title = stringResource(R.string.recent_trains),
-                            onClear = onClearRecents,
-                        )
-                    }
-                    items(recentOnly) { recent ->
-                        Card(
-                            Modifier.fillMaxWidth().combinedClickable(
-                                onClick = { onOpenTrain(recent.ref) },
-                                onLongClick = { pendingRemove = recent },
-                            ),
-                        ) {
-                            Text(
-                                stringResource(R.string.train_title, recent.ref.number),
-                                fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.padding(16.dp),
-                            )
-                        }
-                    }
-                }
-                items(r.value) { result ->
+                items(favourites) { ref ->
                     Card(
-                        Modifier.fillMaxWidth().clickable {
-                            onOpenTrain(TrainRef(result.number, result.originCode, result.departureDateMillis))
-                        },
+                        Modifier.fillMaxWidth().combinedClickable(
+                            onClick = { onOpenTrain(ref) },
+                            onLongClick = { pendingFavourite = ref },
+                        ),
                     ) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text(
-                                stringResource(R.string.train_title, result.number),
-                                fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Text(
-                                listOfNotNull(
-                                    stringResource(R.string.train_from_origin, result.origin),
-                                    result.date.takeIf { it.isNotEmpty() },
-                                ).joinToString(" · "),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
+                        Text(
+                            stringResource(R.string.train_title, ref.number),
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(16.dp),
+                        )
                     }
                 }
             }
+            val recentOnly = recents.filterNot { it.ref in favourites }
+            if (recentOnly.isNotEmpty()) {
+                item {
+                    RecentHeader(
+                        title = stringResource(R.string.recent_trains),
+                        onClear = onClearRecents,
+                    )
+                }
+                items(recentOnly) { recent ->
+                    Card(
+                        Modifier.fillMaxWidth().combinedClickable(
+                            onClick = { onOpenTrain(recent.ref) },
+                            onLongClick = { pendingRemove = recent },
+                        ),
+                    ) {
+                        Text(
+                            stringResource(R.string.train_title, recent.ref.number),
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun TrainResultCard(result: TrainSearchResult, onOpenTrain: (TrainRef) -> Unit) {
+    Card(
+        Modifier.fillMaxWidth().clickable {
+            onOpenTrain(TrainRef(result.number, result.originCode, result.departureDateMillis))
+        },
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                stringResource(R.string.train_title, result.number),
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                listOfNotNull(
+                    stringResource(R.string.train_from_origin, result.origin),
+                    result.date.takeIf { it.isNotEmpty() },
+                ).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }

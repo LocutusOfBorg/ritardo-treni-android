@@ -13,7 +13,7 @@
     <string name="delay_early">%1$d min</string>
     <string name="arrived_with_delay">%1$s · %2$s</string>
     <string name="stations_title">Stazioni</string>
-    <string name="station_search_hint">Cerca una stazione (es. Milano, Roma)</string>
+    <string name="station_search_hint">Stazione o numero treno (es. Milano, 9959)</string>
     <string name="stations_intro">Tabellone partenze e arrivi con i ritardi in tempo reale.</string>
     <string name="nearby_button">Vicino a me</string>
     <string name="nearby_title">Stazioni vicine</string>
@@ -30,7 +30,6 @@
     <string name="platform_label">binario %1$s</string>
     <string name="load_error">Impossibile caricare i dati: %1$s</string>
     <string name="trains_title">Treni</string>
-    <string name="train_search_hint">Cerca per numero treno (es. 9959)</string>
     <string name="trains_intro">Ritardo, fermate e binari del treno nella corsa di oggi.</string>
     <string name="recent_trains">Recenti</string>
     <string name="recent_stations">Stazioni recenti</string>
@@ -114,7 +113,6 @@
     <string name="map_legend_upcoming">Prossime</string>
     <string name="map_legend_me">Tu</string>
     <string name="map_not_a_stop">Non è una fermata: il treno passa senza fermarsi. Rilevato alle %1$s</string>
-    <string name="map_locate_me">Mostra la mia posizione</string>
     <string name="map_note">ViaggiaTreno non pubblica la posizione in tempo reale del treno, quindi il segnaposto indica l\'ultima stazione rilevata. Le stazioni senza coordinate sono elencate sotto la mappa.</string>
     <string name="map_no_positions">Per questo treno non sono disponibili le posizioni delle stazioni.</string>
     <string name="map_attribution">© OpenStreetMap contributors</string>
