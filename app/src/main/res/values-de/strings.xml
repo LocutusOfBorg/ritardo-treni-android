@@ -116,7 +116,6 @@
     <string name="hide_departed">Abgefahrene ausblenden</string>
     <string name="no_matching_type">Keine Abfahrten dieses Typs.</string>
     <string name="open_map">Karte</string>
-    <string name="buy_ticket">Ticket kaufen</string>
     <string name="buy_tickets_title">Tickets kaufen</string>
     <string name="map_title">Zug %1$s · Karte</string>
     <string name="map_legend_passed">Passiert</string>
@@ -142,10 +141,4 @@
     <string name="notif_from">Ab %1$s</string>
     <string name="track_add">Für diesen Zug benachrichtigen</string>
     <string name="track_remove">Benachrichtigung für diesen Zug beenden</string>
-    <string name="buy_ticket_station_hint">Abfahrtsbahnhof</string>
-    <string name="buy_ticket_day">Datum</string>
-    <string name="buy_ticket_departures">Abfahrten heute ab %1$s</string>
-    <string name="buy_ticket_empty">Keine Abfahrten gefunden.</string>
-    <string name="buy_ticket_future_note">Züge an anderen Tagen werden hier nicht angezeigt. Wähle deinen Zug auf der Website des Anbieters.</string>
-    <string name="buy_ticket_choose_operator">Auf der Website des Anbieters kaufen</string>
 </resources>

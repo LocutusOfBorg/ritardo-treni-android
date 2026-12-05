@@ -116,7 +116,6 @@
     <string name="hide_departed">Nascondi partiti</string>
     <string name="no_matching_type">Nessuna partenza di questo tipo.</string>
     <string name="open_map">Mappa</string>
-    <string name="buy_ticket">Acquista biglietto</string>
     <string name="buy_tickets_title">Acquista biglietti</string>
     <string name="map_title">Treno %1$s · Mappa</string>
     <string name="map_legend_passed">Già passate</string>
@@ -142,10 +141,4 @@
     <string name="notif_from">Da %1$s</string>
     <string name="track_add">Notifica questo treno</string>
     <string name="track_remove">Smetti di notificare questo treno</string>
-    <string name="buy_ticket_station_hint">Stazione di partenza</string>
-    <string name="buy_ticket_day">Data</string>
-    <string name="buy_ticket_departures">Partenze di oggi da %1$s</string>
-    <string name="buy_ticket_empty">Nessuna partenza trovata.</string>
-    <string name="buy_ticket_future_note">I treni degli altri giorni non sono elencati qui. Scegli il treno sul sito dell\'operatore.</string>
-    <string name="buy_ticket_choose_operator">Acquista sul sito dell\'operatore</string>
 </resources>

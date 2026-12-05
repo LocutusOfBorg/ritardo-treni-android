@@ -116,7 +116,6 @@
     <string name="hide_departed">Hide departed</string>
     <string name="no_matching_type">No departures of this type.</string>
     <string name="open_map">Map</string>
-    <string name="buy_ticket">Buy ticket</string>
     <string name="buy_tickets_title">Buy tickets</string>
     <string name="map_title">Train %1$s · Map</string>
     <string name="map_legend_passed">Passed</string>
@@ -142,10 +141,4 @@
     <string name="notif_from">From %1$s</string>
     <string name="track_add">Notify about this train</string>
     <string name="track_remove">Stop notifying about this train</string>
-    <string name="buy_ticket_station_hint">Departure station</string>
-    <string name="buy_ticket_day">Date</string>
-    <string name="buy_ticket_departures">Departures today from %1$s</string>
-    <string name="buy_ticket_empty">No departures found.</string>
-    <string name="buy_ticket_future_note">Trains for other days aren\'t listed here. Pick your train on the operator\'s website.</string>
-    <string name="buy_ticket_choose_operator">Buy on the operator\'s website</string>
 </resources>
