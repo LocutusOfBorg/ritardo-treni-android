@@ -15,6 +15,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import it.trenilive.R
 import it.trenilive.api.TreniRepository
 import it.trenilive.domain.Station
@@ -165,6 +167,7 @@ fun MonitorScreen(
                             eta,
                             onClick = { onOpenTrain(monitored.ref) },
                             onLongClick = { pendingRemove = monitored },
+                            onRemove = { pendingRemove = monitored },
                         )
                     }
                 }
@@ -182,6 +185,7 @@ private fun MonitorCard(
     eta: StationEta?,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    onRemove: () -> Unit,
 ) {
     val status = monitored.status.getOrNull()
     Card(
@@ -200,6 +204,9 @@ private fun MonitorCard(
                     style = MaterialTheme.typography.titleMedium,
                 )
                 DelayChip(status?.delayMin, arrived = status?.arrived == true)
+                IconButton(onClick = onRemove) {
+                    Text("★", fontSize = 24.sp)
+                }
             }
             if (status == null) {
                 Text(

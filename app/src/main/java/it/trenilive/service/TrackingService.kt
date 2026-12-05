@@ -42,8 +42,11 @@ class TrackingService : Service() {
         super.onCreate()
         repo = TreniRepository()
         prefs = AppPrefs(this)
-        getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, getString(R.string.notif_channel), NotificationManager.IMPORTANCE_LOW),
+        val manager = getSystemService(NotificationManager::class.java)
+        // Channel importance can't change once created, so the old low-importance channel is removed.
+        manager.deleteNotificationChannel(OLD_CHANNEL_ID)
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_ID, getString(R.string.notif_channel), NotificationManager.IMPORTANCE_DEFAULT),
         )
     }
 
@@ -135,7 +138,8 @@ class TrackingService : Service() {
         private const val ACTION_START = "it.trenilive.tracking.START"
         private const val ACTION_REFRESH = "it.trenilive.tracking.REFRESH"
         private const val ACTION_STOP = "it.trenilive.tracking.STOP"
-        private const val CHANNEL_ID = "tracked_trains"
+        private const val CHANNEL_ID = "tracked_trains_default"
+        private const val OLD_CHANNEL_ID = "tracked_trains"
         private const val NOTIFICATION_ID = 1
         private const val POLL_INTERVAL_MS = 2 * 60_000L
 
