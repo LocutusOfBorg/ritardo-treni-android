@@ -81,8 +81,8 @@ fun MonitorScreen(
     val chosen = target?.takeIf { stations.contains(it) }
 
     PullToRefreshBox(
-        isRefreshing = refresher.busy && loaded !is Load.Loading,
-        onRefresh = { refresher.refresh() },
+        isRefreshing = refresher.busy && refresher.pulled && loaded !is Load.Loading,
+        onRefresh = { refresher.pull() },
         modifier = Modifier.fillMaxSize(),
     ) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {

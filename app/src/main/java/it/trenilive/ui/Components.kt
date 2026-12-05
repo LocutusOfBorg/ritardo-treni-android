@@ -72,7 +72,16 @@ class Refresher {
     var busy by mutableStateOf(false)
         internal set
 
+    /** True while the running reload was started by a swipe; only then is the pull indicator shown. */
+    var pulled by mutableStateOf(false)
+        internal set
+
     fun refresh() {
+        tick++
+    }
+
+    fun pull() {
+        pulled = true
         tick++
     }
 }
@@ -98,6 +107,7 @@ fun <T> rememberLoad(vararg keys: Any?, refresher: Refresher? = null, block: sus
             Load.Failed(e.message.orEmpty())
         }
         refresher?.busy = false
+        refresher?.pulled = false
     }
     return load
 }

@@ -326,8 +326,8 @@ fun StationBoardScreen(
     }
 
     PullToRefreshBox(
-        isRefreshing = refresher.busy && board !is Load.Loading,
-        onRefresh = { refresher.refresh() },
+        isRefreshing = refresher.busy && refresher.pulled && board !is Load.Loading,
+        onRefresh = { refresher.pull() },
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
     ) {
     Column(Modifier.fillMaxSize()) {

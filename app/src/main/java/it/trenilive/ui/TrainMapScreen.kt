@@ -113,8 +113,8 @@ fun TrainMapScreen(
     }
 
     PullToRefreshBox(
-        isRefreshing = refresher.busy && data !is Load.Loading,
-        onRefresh = { refresher.refresh() },
+        isRefreshing = refresher.busy && refresher.pulled && data !is Load.Loading,
+        onRefresh = { refresher.pull() },
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
     ) {
     Column(Modifier.fillMaxSize()) {

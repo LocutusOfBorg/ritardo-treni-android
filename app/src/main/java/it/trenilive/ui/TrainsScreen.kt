@@ -204,8 +204,8 @@ fun TrainDetailScreen(
     }
 
     PullToRefreshBox(
-        isRefreshing = refresher.busy && status !is Load.Loading,
-        onRefresh = { refresher.refresh() },
+        isRefreshing = refresher.busy && refresher.pulled && status !is Load.Loading,
+        onRefresh = { refresher.pull() },
         modifier = Modifier.fillMaxSize(),
     ) {
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
