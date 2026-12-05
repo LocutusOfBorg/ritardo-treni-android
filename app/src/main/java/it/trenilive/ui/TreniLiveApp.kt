@@ -1,5 +1,13 @@
 package it.trenilive.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import androidx.core.content.ContextCompat
+import it.trenilive.service.TrackingService
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -82,6 +90,33 @@ fun TreniLiveApp(repo: TreniRepository = remember { TreniRepository() }) {
     fun toggleFavouriteTrain(ref: TrainRef) {
         if (!favouriteTrains.remove(ref)) favouriteTrains.add(0, ref)
         prefs.saveFavouriteTrains(favouriteTrains.toList())
+    }
+    var notifyOn by remember { mutableStateOf(prefs.notificationEnabled()) }
+    fun startTracking() {
+        notifyOn = true
+        prefs.setNotificationEnabled(true)
+        TrackingService.start(context)
+    }
+    fun stopTracking() {
+        notifyOn = false
+        prefs.setNotificationEnabled(false)
+        TrackingService.stop(context)
+    }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startTracking()
+    }
+    fun onNotifyChange(on: Boolean) {
+        when {
+            !on -> stopTracking()
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED ->
+                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            else -> startTracking()
+        }
+    }
+    // Keeps the notification in step with the favourites, and restores it after the app was closed.
+    LaunchedEffect(favouriteTrains.toList()) {
+        if (notifyOn) if (favouriteTrains.isEmpty()) stopTracking() else TrackingService.start(context)
     }
 
     fun removeRecentTrain(ref: TrainRef) {
@@ -204,6 +239,8 @@ fun TreniLiveApp(repo: TreniRepository = remember { TreniRepository() }) {
                         repo,
                         trains = favouriteTrains.toList(),
                         stations = favouriteStations.toList(),
+                        notifyOn = notifyOn,
+                        onNotifyChange = ::onNotifyChange,
                         onRemoveTrain = ::toggleFavouriteTrain,
                         onOpenTrain = { open(Detail.Train(it)) },
                     )

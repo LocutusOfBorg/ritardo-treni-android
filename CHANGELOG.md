@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.25 (versionCode 25)
+
+- Monitor: a "Notification" chip keeps the favourite trains in an ongoing notification, updated every 2 minutes, with Refresh and Stop buttons. It works with the app closed.
+
+## 0.24 (versionCode 24)
+
+- Train map: a locate button in the top-right corner shows your position as a blue dot. If location is off, it offers to open the settings.
+- Phones without location hardware still work: the locate button and "Vicino a me" are hidden.
+
 ## 0.23 (versionCode 23)
 
 - Train map: the green travelled line runs a little past a detected station that is not a stop, since the train has gone beyond it.

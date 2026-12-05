@@ -49,6 +49,7 @@ import it.trenilive.R
 import it.trenilive.api.TreniRepository
 import it.trenilive.data.StationCatalogue
 import it.trenilive.data.currentLocation
+import it.trenilive.data.hasLocationHardware
 import it.trenilive.data.hasLocationPermission
 import it.trenilive.domain.BoardEntry
 import it.trenilive.domain.ITALO_ORIGIN
@@ -166,7 +167,7 @@ fun StationSearchScreen(
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
         )
-        OutlinedButton(
+        if (hasLocationHardware(context)) OutlinedButton(
             onClick = {
                 if (hasLocationPermission(context)) {
                     findNearby()

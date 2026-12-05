@@ -2,12 +2,10 @@ package it.trenilive.ui
 
 import android.Manifest
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.drawable.BitmapDrawable
+import android.content.Intent
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -17,7 +15,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import it.trenilive.data.StationCatalogue
+import it.trenilive.data.hasLocationHardware
 import it.trenilive.data.hasLocationPermission
+import it.trenilive.data.locationEnabled
 import it.trenilive.data.watchLocation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,10 +31,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -99,11 +104,12 @@ fun TrainMapScreen(
         MapLoad(status, locations, legs, rememberNonStops("${ref.number}/${ref.departureMillis}", status, detected, legs))
     }
 
-    // Own position is live while the map is open, once permission is granted. A null update clears the dot.
-    var locateKey by remember { mutableStateOf(0) }
+    // The own-position dot is live once the locate button has been tapped. A null update clears the dot.
+    var tracking by remember { mutableStateOf(false) }
     var myPosition by remember { mutableStateOf<GeoPoint?>(null) }
-    DisposableEffect(locateKey) {
-        if (hasLocationPermission(context)) {
+    var askForGps by remember { mutableStateOf(false) }
+    DisposableEffect(tracking) {
+        if (tracking && hasLocationPermission(context)) {
             val stop = watchLocation(context) { myPosition = it }
             onDispose(stop)
         } else {
@@ -114,13 +120,30 @@ fun TrainMapScreen(
     val locationPermissions = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { granted ->
-        if (granted.values.any { it }) locateKey++
+        if (granted.values.any { it }) tracking = true
     }
-    // Asked once when the map opens; the position then shows as a tappable marker.
-    LaunchedEffect(Unit) {
-        if (!hasLocationPermission(context)) {
-            locationPermissions.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+    val onLocate: () -> Unit = {
+        when {
+            !locationEnabled(context) -> askForGps = true
+            hasLocationPermission(context) -> tracking = true
+            else -> locationPermissions.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         }
+    }
+    if (askForGps) {
+        AlertDialog(
+            onDismissRequest = { askForGps = false },
+            title = { Text(stringResource(R.string.map_gps_off_title)) },
+            text = { Text(stringResource(R.string.map_gps_off_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    askForGps = false
+                    context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                }) { Text(stringResource(R.string.map_gps_open_settings)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { askForGps = false }) { Text(stringResource(R.string.map_gps_cancel)) }
+            },
+        )
     }
 
     PullToRefreshBox(
@@ -146,6 +169,7 @@ fun TrainMapScreen(
                 legs = d.value.legs,
                 detections = d.value.detections,
                 me = myPosition,
+                onLocate = onLocate,
                 onOpenStation = onOpenStation,
             )
         }
@@ -161,6 +185,7 @@ private fun TrainMapContent(
     legs: List<List<GeoPoint>?>,
     detections: List<DetectedStation>,
     me: GeoPoint?,
+    onLocate: () -> Unit,
     onOpenStation: (Station) -> Unit,
 ) {
     val states = status.stopStates()
@@ -180,7 +205,20 @@ private fun TrainMapContent(
         if (located.isEmpty()) {
             Text(stringResource(R.string.map_no_positions), style = MaterialTheme.typography.bodyMedium)
         } else {
-            RouteMap(status, located, states, lastIndex, focus, legs, detections, me)
+            Box {
+                RouteMap(status, located, states, lastIndex, focus, legs, detections, me)
+                if (hasLocationHardware(LocalContext.current)) IconButton(
+                    onClick = onLocate,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(40.dp)
+                        .background(MaterialTheme.colorScheme.surface, CircleShape),
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_my_location),
+                        contentDescription = stringResource(R.string.map_locate_me),
+                        tint = MyPositionColor,
+                    )
+                }
+            }
             Text(stringResource(R.string.map_attribution), style = MaterialTheme.typography.labelSmall)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -357,7 +395,7 @@ private fun RouteMap(
                 map.overlays.add(
                     Marker(map).apply {
                         position = OsmPoint(point.lat, point.lon)
-                        icon = locateIcon(map.context, 30)
+                        icon = dotIcon(map.context, MyPositionColor, 18)
                         setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                         title = map.context.getString(R.string.map_legend_me)
                         setOnMarkerClickListener { marker, _ ->
@@ -406,29 +444,6 @@ private fun colorArgb(color: Color): Int = color.toArgb()
 
 /** Blue, distinct from the green and orange stop colours. */
 private val MyPositionColor = Color(0xFF1E88E5)
-
-/** Crosshair marking the user's own position: a blue ring with cross lines and a centre dot. */
-private fun locateIcon(context: Context, diameterDp: Int): Drawable {
-    val density = context.resources.displayMetrics.density
-    val px = (diameterDp * density).toInt()
-    val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bitmap)
-    val center = px / 2f
-    val radius = px / 2f - 3 * density
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    paint.color = colorArgb(MyPositionColor)
-    paint.style = Paint.Style.FILL
-    canvas.drawCircle(center, center, radius, paint)
-    paint.color = android.graphics.Color.WHITE
-    paint.style = Paint.Style.STROKE
-    paint.strokeWidth = 2 * density
-    canvas.drawCircle(center, center, radius * 0.65f, paint)
-    canvas.drawLine(center, 2 * density, center, px - 2 * density, paint)
-    canvas.drawLine(2 * density, center, px - 2 * density, center, paint)
-    paint.style = Paint.Style.FILL
-    canvas.drawCircle(center, center, 2.5f * density, paint)
-    return BitmapDrawable(context.resources, bitmap)
-}
 
 /** Text shown in a station's map bubble: its time and delay, matching the stop list. */
 private fun stopSnippet(context: Context, stop: TrainStop, delayMin: Int?): String {

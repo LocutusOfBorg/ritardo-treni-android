@@ -49,6 +49,8 @@ fun MonitorScreen(
     repo: TreniRepository,
     trains: List<TrainRef>,
     stations: List<Station>,
+    notifyOn: Boolean,
+    onNotifyChange: (Boolean) -> Unit,
     onRemoveTrain: (TrainRef) -> Unit,
     onOpenTrain: (TrainRef) -> Unit,
 ) {
@@ -109,6 +111,11 @@ fun MonitorScreen(
                 selected = onlyDelayed,
                 onClick = { onlyDelayed = !onlyDelayed },
                 label = { Text(stringResource(R.string.monitor_only_delayed)) },
+            )
+            FilterChip(
+                selected = notifyOn,
+                onClick = { onNotifyChange(!notifyOn) },
+                label = { Text(stringResource(R.string.monitor_notify)) },
             )
         }
         if (stations.isEmpty()) {

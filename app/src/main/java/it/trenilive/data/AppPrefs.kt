@@ -53,6 +53,13 @@ class AppPrefs(context: Context) {
         prefs.edit().putString(KEY_FAV_TRAINS, JSON.encodeToString(TRAIN_REF_LIST, trains)).apply()
     }
 
+    /** Whether the favourite trains are shown in an ongoing notification. */
+    fun notificationEnabled(): Boolean = prefs.getBoolean(KEY_NOTIFY, false)
+
+    fun setNotificationEnabled(on: Boolean) {
+        prefs.edit().putBoolean(KEY_NOTIFY, on).apply()
+    }
+
     /** Minutes between automatic refreshes of live screens; 0 turns them off. */
     fun refreshMinutes(): Int = prefs.getInt(KEY_REFRESH_MINUTES, DEFAULT_REFRESH_MINUTES)
 
@@ -65,6 +72,7 @@ class AppPrefs(context: Context) {
         val REFRESH_OPTIONS = listOf(0, 1, 2, 5)
 
         private const val KEY_REFRESH_MINUTES = "refresh_minutes"
+        private const val KEY_NOTIFY = "notify_tracked"
         private const val KEY_LANGUAGE = "language"
         const val KEY_RECENTS = "recent_trains"
         const val KEY_RECENT_STATIONS = "recent_stations"

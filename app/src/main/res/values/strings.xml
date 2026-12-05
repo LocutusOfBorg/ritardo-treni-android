@@ -43,8 +43,8 @@
     <string name="cancel">Cancel</string>
     <string name="monitor_remove_title">Remove from monitor?</string>
     <string name="monitor_remove_text">Stop monitoring train %1$s?</string>
-    <string name="board_monitor_title">Add to monitor?</string>
-    <string name="board_monitor_text">Monitor train %1$s?</string>
+    <string name="board_monitor_title">Add to notifications?</string>
+    <string name="board_monitor_text">Track train %1$s in the notification? Turn on Notification in Monitor to see it.</string>
     <string name="board_monitor_confirm">Add</string>
     <string name="train_title">Train %1$s</string>
     <string name="train_from_origin">from %1$s</string>
@@ -118,4 +118,17 @@
     <string name="map_no_positions">No station positions are available for this train.</string>
     <string name="map_attribution">© OpenStreetMap contributors</string>
     <string name="map_no_position_stop">No position</string>
+    <string name="map_locate_me">Show my position</string>
+    <string name="map_gps_off_title">Location is off</string>
+    <string name="map_gps_off_message">Turn on GPS to show your position on the map.</string>
+    <string name="map_gps_open_settings">Open settings</string>
+    <string name="map_gps_cancel">Cancel</string>
+    <string name="notif_channel">Tracked trains</string>
+    <string name="notif_title">Tracked trains</string>
+    <string name="notif_loading">Updating…</string>
+    <string name="notif_refresh">Refresh</string>
+    <string name="notif_stop">Stop</string>
+    <string name="notif_failed">Could not update</string>
+    <string name="notif_last_seen">last seen %1$s</string>
+    <string name="monitor_notify">Notification</string>
 </resources>

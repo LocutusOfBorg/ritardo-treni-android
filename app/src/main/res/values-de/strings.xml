@@ -43,8 +43,8 @@
     <string name="cancel">Abbrechen</string>
     <string name="monitor_remove_title">Aus der Überwachung entfernen?</string>
     <string name="monitor_remove_text">Zug %1$s nicht mehr überwachen?</string>
-    <string name="board_monitor_title">Zum Monitor hinzufügen?</string>
-    <string name="board_monitor_text">Zug %1$s überwachen?</string>
+    <string name="board_monitor_title">Zu Benachrichtigungen hinzufügen?</string>
+    <string name="board_monitor_text">Zug %1$s in der Benachrichtigung verfolgen? Aktiviere Benachrichtigung im Monitor, um ihn zu sehen.</string>
     <string name="board_monitor_confirm">Hinzufügen</string>
     <string name="train_title">Zug %1$s</string>
     <string name="train_from_origin">ab %1$s</string>
@@ -117,4 +117,17 @@
     <string name="map_no_positions">Für diesen Zug sind keine Bahnhofspositionen verfügbar.</string>
     <string name="map_attribution">© OpenStreetMap contributors</string>
     <string name="map_no_position_stop">Keine Position</string>
+    <string name="map_locate_me">Meine Position anzeigen</string>
+    <string name="map_gps_off_title">Standort ist aus</string>
+    <string name="map_gps_off_message">Schalte GPS ein, um deine Position auf der Karte anzuzeigen.</string>
+    <string name="map_gps_open_settings">Einstellungen öffnen</string>
+    <string name="map_gps_cancel">Abbrechen</string>
+    <string name="notif_channel">Verfolgte Züge</string>
+    <string name="notif_title">Verfolgte Züge</string>
+    <string name="notif_loading">Wird aktualisiert…</string>
+    <string name="notif_refresh">Aktualisieren</string>
+    <string name="notif_stop">Stoppen</string>
+    <string name="notif_failed">Aktualisierung fehlgeschlagen</string>
+    <string name="notif_last_seen">letzte Erfassung %1$s</string>
+    <string name="monitor_notify">Benachrichtigung</string>
 </resources>

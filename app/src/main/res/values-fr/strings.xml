@@ -43,8 +43,8 @@
     <string name="cancel">Annuler</string>
     <string name="monitor_remove_title">Retirer du suivi ?</string>
     <string name="monitor_remove_text">Arrêter le suivi du train %1$s ?</string>
-    <string name="board_monitor_title">Ajouter au suivi ?</string>
-    <string name="board_monitor_text">Suivre le train %1$s ?</string>
+    <string name="board_monitor_title">Ajouter aux notifications ?</string>
+    <string name="board_monitor_text">Suivre le train %1$s dans la notification ? Activez Notification dans Suivi pour le voir.</string>
     <string name="board_monitor_confirm">Ajouter</string>
     <string name="train_title">Train %1$s</string>
     <string name="train_from_origin">de %1$s</string>
@@ -117,4 +117,17 @@
     <string name="map_no_positions">Les positions des gares ne sont pas disponibles pour ce train.</string>
     <string name="map_attribution">© OpenStreetMap contributors</string>
     <string name="map_no_position_stop">Position indisponible</string>
+    <string name="map_locate_me">Afficher ma position</string>
+    <string name="map_gps_off_title">Localisation désactivée</string>
+    <string name="map_gps_off_message">Activez le GPS pour afficher votre position sur la carte.</string>
+    <string name="map_gps_open_settings">Ouvrir les paramètres</string>
+    <string name="map_gps_cancel">Annuler</string>
+    <string name="notif_channel">Trains suivis</string>
+    <string name="notif_title">Trains suivis</string>
+    <string name="notif_loading">Mise à jour…</string>
+    <string name="notif_refresh">Actualiser</string>
+    <string name="notif_stop">Arrêter</string>
+    <string name="notif_failed">Mise à jour impossible</string>
+    <string name="notif_last_seen">dernier relevé %1$s</string>
+    <string name="monitor_notify">Notification</string>
 </resources>

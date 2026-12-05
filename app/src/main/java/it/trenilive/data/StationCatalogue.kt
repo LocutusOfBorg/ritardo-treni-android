@@ -47,6 +47,10 @@ fun hasLocationPermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
         PackageManager.PERMISSION_GRANTED
 
+/** False on phones with no location hardware at all (some older or budget devices); location features are then hidden. */
+fun hasLocationHardware(context: Context): Boolean =
+    context.packageManager.hasSystemFeature(PackageManager.FEATURE_LOCATION)
+
 private const val WATCH_INTERVAL_MS = 3_000L
 private const val WATCH_DISTANCE_M = 5f
 
@@ -69,6 +73,12 @@ fun watchLocation(context: Context, onChange: (GeoPoint?) -> Unit): () -> Unit {
     if (enabled.isEmpty()) onChange(null)
     enabled.forEach { manager.requestLocationUpdates(it, WATCH_INTERVAL_MS, WATCH_DISTANCE_M, listener, Looper.getMainLooper()) }
     return { manager.removeUpdates(listener) }
+}
+
+/** True when GPS or network location is switched on in the system settings. */
+fun locationEnabled(context: Context): Boolean {
+    val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    return listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).any { manager.isProviderEnabled(it) }
 }
 
 /**
