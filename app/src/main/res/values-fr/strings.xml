@@ -15,6 +15,11 @@
     <string name="stations_title">Gares</string>
     <string name="station_search_hint">Rechercher une gare (ex. Milan, Rome)</string>
     <string name="stations_intro">Tableau des départs et arrivées avec les retards en temps réel.</string>
+    <string name="nearby_button">À proximité</string>
+    <string name="nearby_title">Gares à proximité</string>
+    <string name="nearby_close">Fermer</string>
+    <string name="location_denied">Autorisez l’accès à la position pour trouver les gares proches.</string>
+    <string name="location_unavailable">Position indisponible. Activez la localisation et réessayez.</string>
     <string name="station_code">Code %1$s</string>
     <string name="departures">Départs</string>
     <string name="arrivals">Arrivées</string>
@@ -59,7 +64,7 @@
     <string name="stop_departure_actual">Départ réel : %1$s</string>
     <string name="stop_departure_expected">Départ estimé : %1$s</string>
     <string name="stop_departure_planned">Départ prévu : %1$s</string>
-    <string name="stop_departure_actual_pending">Départ effectif : --</string>
+    <string name="stop_departure_actual_pending">Départ réel : --</string>
     <string name="platforms_expected_actual">Voie prévue %1$s\nVoie réelle %2$s</string>
     <string name="info_title">Infos</string>
     <string name="news_title">Actualités du réseau</string>
@@ -101,13 +106,17 @@
     <string name="type_other">Autres</string>
     <string name="hide_cancelled">Masquer les annulés</string>
     <string name="hide_arrived">Masquer les arrivés</string>
+    <string name="hide_departed">Masquer les partis</string>
     <string name="no_matching_type">Aucun départ de ce type.</string>
     <string name="open_map">Carte</string>
     <string name="map_title">Carte · Train %1$s</string>
     <string name="map_legend_passed">Passées</string>
     <string name="map_legend_upcoming">À venir</string>
+    <string name="map_legend_me">Vous</string>
+    <string name="map_locate_me">Afficher ma position</string>
     <string name="map_last_detected">Dernière détection : %1$s</string>
     <string name="map_note">ViaggiaTreno ne publie pas la position en temps réel du train : le repère indique la dernière gare détectée. Les gares sans coordonnées sont listées sous la carte.</string>
     <string name="map_no_positions">Les positions des gares ne sont pas disponibles pour ce train.</string>
+    <string name="map_attribution">© OpenStreetMap contributors</string>
     <string name="map_no_position_stop">Position indisponible</string>
 </resources>

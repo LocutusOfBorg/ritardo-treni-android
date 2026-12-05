@@ -15,6 +15,11 @@
     <string name="stations_title">Stations</string>
     <string name="station_search_hint">Search a station (e.g. Milan, Rome)</string>
     <string name="stations_intro">Departure and arrival boards with live delays.</string>
+    <string name="nearby_button">Near me</string>
+    <string name="nearby_title">Nearby stations</string>
+    <string name="nearby_close">Close</string>
+    <string name="location_denied">Allow location access to find nearby stations.</string>
+    <string name="location_unavailable">Location unavailable. Turn on location and try again.</string>
     <string name="station_code">Code %1$s</string>
     <string name="departures">Departures</string>
     <string name="arrivals">Arrivals</string>
@@ -102,13 +107,17 @@
     <string name="type_other">Other</string>
     <string name="hide_cancelled">Hide cancelled</string>
     <string name="hide_arrived">Hide arrived</string>
+    <string name="hide_departed">Hide departed</string>
     <string name="no_matching_type">No departures of this type.</string>
     <string name="open_map">Map</string>
     <string name="map_title">Map · Train %1$s</string>
     <string name="map_legend_passed">Passed</string>
     <string name="map_legend_upcoming">Upcoming</string>
+    <string name="map_legend_me">You</string>
+    <string name="map_locate_me">Show my position</string>
     <string name="map_last_detected">Last detected: %1$s</string>
     <string name="map_note">ViaggiaTreno does not publish the live position of a train, so the marker shows its last detected station. Stations without coordinates are listed below the map.</string>
     <string name="map_no_positions">No station positions are available for this train.</string>
+    <string name="map_attribution">© OpenStreetMap contributors</string>
     <string name="map_no_position_stop">No position</string>
 </resources>

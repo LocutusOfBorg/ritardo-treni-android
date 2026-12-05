@@ -15,6 +15,11 @@
     <string name="stations_title">Stazioni</string>
     <string name="station_search_hint">Cerca una stazione (es. Milano, Roma)</string>
     <string name="stations_intro">Tabellone partenze e arrivi con i ritardi in tempo reale.</string>
+    <string name="nearby_button">Vicino a me</string>
+    <string name="nearby_title">Stazioni vicine</string>
+    <string name="nearby_close">Chiudi</string>
+    <string name="location_denied">Consenti l\'accesso alla posizione per trovare le stazioni vicine.</string>
+    <string name="location_unavailable">Posizione non disponibile. Attiva la localizzazione e riprova.</string>
     <string name="station_code">Codice %1$s</string>
     <string name="departures">Partenze</string>
     <string name="arrivals">Arrivi</string>
@@ -59,7 +64,7 @@
     <string name="stop_departure_actual">Partenza reale: %1$s</string>
     <string name="stop_departure_expected">Partenza prevista: %1$s</string>
     <string name="stop_departure_planned">Partenza programmata: %1$s</string>
-    <string name="stop_departure_actual_pending">Partenza effettiva: --</string>
+    <string name="stop_departure_actual_pending">Partenza reale: --</string>
     <string name="platforms_expected_actual">Binario atteso %1$s\nBinario reale %2$s</string>
     <string name="info_title">Info</string>
     <string name="news_title">Notizie dalla rete</string>
@@ -101,13 +106,17 @@
     <string name="type_other">Altro</string>
     <string name="hide_cancelled">Nascondi cancellati</string>
     <string name="hide_arrived">Nascondi arrivati</string>
+    <string name="hide_departed">Nascondi partiti</string>
     <string name="no_matching_type">Nessuna partenza di questo tipo.</string>
     <string name="open_map">Mappa</string>
     <string name="map_title">Mappa · Treno %1$s</string>
     <string name="map_legend_passed">Già passate</string>
     <string name="map_legend_upcoming">Prossime</string>
+    <string name="map_legend_me">Tu</string>
+    <string name="map_locate_me">Mostra la mia posizione</string>
     <string name="map_last_detected">Ultimo rilevamento: %1$s</string>
     <string name="map_note">ViaggiaTreno non pubblica la posizione in tempo reale del treno, quindi il segnaposto indica l\'ultima stazione rilevata. Le stazioni senza coordinate sono elencate sotto la mappa.</string>
     <string name="map_no_positions">Per questo treno non sono disponibili le posizioni delle stazioni.</string>
+    <string name="map_attribution">© OpenStreetMap contributors</string>
     <string name="map_no_position_stop">Posizione non disponibile</string>
 </resources>

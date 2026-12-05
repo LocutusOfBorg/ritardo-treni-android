@@ -1,5 +1,8 @@
 package it.trenilive.ui
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -18,8 +21,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.annotation.StringRes
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,22 +34,33 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import it.trenilive.R
 import it.trenilive.api.TreniRepository
+import it.trenilive.data.StationCatalogue
+import it.trenilive.data.currentLocation
+import it.trenilive.data.hasLocationPermission
 import it.trenilive.domain.BoardEntry
 import it.trenilive.domain.ITALO_ORIGIN
+import it.trenilive.domain.NearbyStation
 import it.trenilive.domain.Station
 import it.trenilive.domain.TrainRef
 import it.trenilive.domain.TrainType
 import it.trenilive.domain.trainTypeOf
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+private const val NEARBY_LIMIT = 10
+private const val LOCATION_TIMEOUT_MS = 15_000L
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -60,8 +76,14 @@ fun StationSearchScreen(
     onClearRecent: () -> Unit,
 ) {
     val trimmed = query.trim()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val catalogue = remember { StationCatalogue(context) }
     var pendingRemove by remember { mutableStateOf<Station?>(null) }
     var pendingUnfavourite by remember { mutableStateOf<Station?>(null) }
+    var nearby by remember { mutableStateOf<List<NearbyStation>?>(null) }
+    var nearbyMessage by remember { mutableStateOf<Int?>(null) }
+    var locating by remember { mutableStateOf(false) }
     val results = rememberLoad(trimmed) {
         if (trimmed.length < 2) {
             emptyList<Station>()
@@ -69,6 +91,27 @@ fun StationSearchScreen(
             delay(300)
             repo.searchStations(trimmed)
         }
+    }
+
+    fun findNearby() {
+        scope.launch {
+            locating = true
+            nearbyMessage = null
+            val point = withTimeoutOrNull(LOCATION_TIMEOUT_MS) { currentLocation(context) }
+            if (point == null) {
+                nearby = null
+                nearbyMessage = R.string.location_unavailable
+            } else {
+                nearby = catalogue.nearest(point, NEARBY_LIMIT)
+            }
+            locating = false
+        }
+    }
+
+    val locationPermissions = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { granted ->
+        if (granted.values.any { it }) findNearby() else nearbyMessage = R.string.location_denied
     }
 
     pendingRemove?.let { station ->
@@ -110,10 +153,58 @@ fun StationSearchScreen(
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
         )
+        OutlinedButton(
+            onClick = {
+                if (hasLocationPermission(context)) {
+                    findNearby()
+                } else {
+                    locationPermissions.launch(
+                        arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+                    )
+                }
+            },
+            enabled = !locating,
+            modifier = Modifier.padding(bottom = 8.dp),
+        ) { Text(stringResource(R.string.nearby_button)) }
         when (val r = results) {
             Load.Loading -> CenteredProgress()
             is Load.Failed -> ErrorText(r.message)
             is Load.Ok -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (trimmed.isEmpty()) {
+                    if (locating) item { CenteredProgress() }
+                    nearbyMessage?.let { message -> item { ErrorText(stringResource(message)) } }
+                    nearby?.let { list ->
+                        item {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    stringResource(R.string.nearby_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = { nearby = null }) { Text(stringResource(R.string.nearby_close)) }
+                            }
+                        }
+                        items(list) { n ->
+                            Card(Modifier.fillMaxWidth().clickable { onPick(n.station) }) {
+                                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(n.station.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                                        Text(
+                                            stringResource(R.string.station_code, n.station.code),
+                                            style = MaterialTheme.typography.bodySmall,
+                                        )
+                                    }
+                                    Text(
+                                        "%.1f km".format(n.km),
+                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
                 if (trimmed.isEmpty() && favouriteStations.isNotEmpty()) {
                     item {
                         Text(
@@ -211,7 +302,7 @@ fun StationBoardScreen(
     AutoRefresh { refreshKey++ }
     var typeFilter by remember { mutableStateOf<TrainType?>(null) }
     var hideCancelled by remember { mutableStateOf(false) }
-    var hideArrived by remember { mutableStateOf(false) }
+    var hidePassed by remember { mutableStateOf(false) }
     var pendingMonitor by remember { mutableStateOf<BoardEntry?>(null) }
     val board = rememberLoad(station.code, arrivals, refresh = refreshKey) { repo.stationBoard(station, arrivals) }
 
@@ -266,15 +357,16 @@ fun StationBoardScreen(
                 val shown = b.value.filter {
                     (typeFilter == null || trainTypeOf(it.category, it.operator) == typeFilter) &&
                         !(hideCancelled && it.cancelled) &&
-                        !(hideArrived && it.arrival && it.done)
+                        !(hidePassed && it.done)
                 }
                 TypeFilterRow(
                     selected = typeFilter,
                     onSelect = { typeFilter = it },
                     hideCancelled = hideCancelled,
                     onToggleHideCancelled = { hideCancelled = !hideCancelled },
-                    hideArrived = hideArrived,
-                    onToggleHideArrived = { hideArrived = !hideArrived },
+                    hidePassed = hidePassed,
+                    passedLabel = if (arrivals) R.string.hide_arrived else R.string.hide_departed,
+                    onToggleHidePassed = { hidePassed = !hidePassed },
                 )
                 if (shown.isEmpty()) {
                     Text(stringResource(R.string.no_matching_type), modifier = Modifier.padding(top = 16.dp))
@@ -317,8 +409,9 @@ private fun TypeFilterRow(
     onSelect: (TrainType?) -> Unit,
     hideCancelled: Boolean,
     onToggleHideCancelled: () -> Unit,
-    hideArrived: Boolean,
-    onToggleHideArrived: () -> Unit,
+    hidePassed: Boolean,
+    @StringRes passedLabel: Int,
+    onToggleHidePassed: () -> Unit,
 ) {
     val options = listOf(
         null to R.string.type_all,
@@ -348,9 +441,9 @@ private fun TypeFilterRow(
         }
         item {
             FilterChip(
-                selected = hideArrived,
-                onClick = onToggleHideArrived,
-                label = { Text(stringResource(R.string.hide_arrived)) },
+                selected = hidePassed,
+                onClick = onToggleHidePassed,
+                label = { Text(stringResource(passedLabel)) },
             )
         }
     }

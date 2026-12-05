@@ -1,12 +1,21 @@
 package it.trenilive.ui
 
+import android.Manifest
 import android.content.Context
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.withTimeoutOrNull
+import it.trenilive.data.StationCatalogue
+import it.trenilive.data.currentLocation
+import it.trenilive.data.hasLocationPermission
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +56,9 @@ import it.trenilive.domain.Station
 import it.trenilive.domain.TrainRef
 import it.trenilive.domain.TrainStatus
 import it.trenilive.domain.TrainStop
+import it.trenilive.domain.TrackPosition
+import it.trenilive.domain.lastDetectedIndex
+import it.trenilive.domain.nearestTrackPosition
 import it.trenilive.domain.stopStates
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
@@ -61,11 +73,30 @@ import org.osmdroid.views.overlay.Polyline
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TrainMapScreen(repo: TreniRepository, ref: TrainRef, onBack: () -> Unit, onOpenStation: (Station) -> Unit) {
+    val context = LocalContext.current
     var refreshKey by remember { mutableStateOf(0) }
     AutoRefresh { refreshKey++ }
+    val catalogue = remember { StationCatalogue(context) }
     val data = rememberLoad(ref.number, ref.originCode, ref.departureMillis, refresh = refreshKey) {
         val status = repo.trainStatus(ref)
-        status to repo.stopLocations(status.stops)
+        val locations = repo.stopLocations(status.stops)
+        // The last detection can be a station that is not in the stop list; it is then placed from the catalogue.
+        val detected = status.lastStation?.takeIf { status.lastDetectedIndex() < 0 }?.let { catalogue.location(it) }
+        MapLoad(status, locations, repo.railLegs(locations.filterNotNull()), detected)
+    }
+
+    // Own position is shown only once permission is granted; it is re-read with each refresh.
+    var locateKey by remember { mutableStateOf(0) }
+    var myPosition by remember { mutableStateOf<GeoPoint?>(null) }
+    LaunchedEffect(refreshKey, locateKey) {
+        if (hasLocationPermission(context)) {
+            myPosition = withTimeoutOrNull(LOCATION_TIMEOUT_MS) { currentLocation(context) } ?: myPosition
+        }
+    }
+    val locationPermissions = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { granted ->
+        if (granted.values.any { it }) locateKey++
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -77,17 +108,46 @@ fun TrainMapScreen(repo: TreniRepository, ref: TrainRef, onBack: () -> Unit, onO
         when (val d = data) {
             Load.Loading -> CenteredProgress()
             is Load.Failed -> ErrorText(d.message)
-            is Load.Ok -> TrainMapContent(d.value.first, d.value.second, onOpenStation)
+            is Load.Ok -> TrainMapContent(
+                status = d.value.status,
+                locations = d.value.locations,
+                legs = d.value.legs,
+                detected = d.value.detected,
+                me = myPosition,
+                onLocate = {
+                    if (hasLocationPermission(context)) {
+                        locateKey++
+                    } else {
+                        locationPermissions.launch(
+                            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+                        )
+                    }
+                },
+                onOpenStation = onOpenStation,
+            )
         }
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TrainMapContent(status: TrainStatus, locations: List<GeoPoint?>, onOpenStation: (Station) -> Unit) {
+private fun TrainMapContent(
+    status: TrainStatus,
+    locations: List<GeoPoint?>,
+    legs: List<List<GeoPoint>?>,
+    detected: GeoPoint?,
+    me: GeoPoint?,
+    onLocate: () -> Unit,
+    onOpenStation: (Station) -> Unit,
+) {
     val states = status.stopStates()
-    val lastIndex = status.stops.indexOfLast { it.station == status.lastStation }
+    val lastIndex = status.lastDetectedIndex()
     val located = locations.mapIndexedNotNull { index, point -> point?.let { index to it } }
+    val between = if (lastIndex < 0 && detected != null) {
+        nearestTrackPosition(legs, detected)?.let { DetectedStation(detected, it) }
+    } else {
+        null
+    }
     var focus by remember { mutableStateOf<MapFocus?>(null) }
     val scroll = rememberScrollState()
     // A station tapped in the list brings the map back into view.
@@ -102,17 +162,23 @@ private fun TrainMapContent(status: TrainStatus, locations: List<GeoPoint?>, onO
         if (located.isEmpty()) {
             Text(stringResource(R.string.map_no_positions), style = MaterialTheme.typography.bodyMedium)
         } else {
-            RouteMap(status, located, states, lastIndex, focus)
+            RouteMap(status, located, states, lastIndex, focus, legs, between, me)
+            Text(stringResource(R.string.map_attribution), style = MaterialTheme.typography.labelSmall)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
             LegendDot(PassedStopColor)
             Text(stringResource(R.string.map_legend_passed), style = MaterialTheme.typography.bodySmall)
             LegendDot(UpcomingStopColor)
             Text(stringResource(R.string.map_legend_upcoming), style = MaterialTheme.typography.bodySmall)
+            if (me != null) {
+                LegendDot(MyPositionColor)
+                Text(stringResource(R.string.map_legend_me), style = MaterialTheme.typography.bodySmall)
+            }
         }
-        if (lastIndex >= 0) {
+        OutlinedButton(onClick = onLocate) { Text(stringResource(R.string.map_locate_me)) }
+        status.lastStation?.let { last ->
             Text(
-                stringResource(R.string.map_last_detected, status.stops[lastIndex].station),
+                stringResource(R.string.last_detection, last, formatTime(status.lastDetectionMillis)),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -136,6 +202,16 @@ private fun TrainMapContent(status: TrainStatus, locations: List<GeoPoint?>, onO
     }
 }
 
+/** A station between two listed stops, placed on the track at the nearest vertex. */
+private data class DetectedStation(val point: GeoPoint, val position: TrackPosition)
+
+private data class MapLoad(
+    val status: TrainStatus,
+    val locations: List<GeoPoint?>,
+    val legs: List<List<GeoPoint>?>,
+    val detected: GeoPoint?,
+)
+
 /** OpenStreetMap basemap with the route drawn over it. Tiles need no API key. */
 @Composable
 private fun RouteMap(
@@ -144,6 +220,9 @@ private fun RouteMap(
     states: List<StopState>,
     lastIndex: Int,
     focus: MapFocus?,
+    legs: List<List<GeoPoint>?>,
+    between: DetectedStation?,
+    me: GeoPoint?,
 ) {
     val appliedFocus = remember { arrayOfNulls<MapFocus>(1) }
     AndroidView(
@@ -159,21 +238,45 @@ private fun RouteMap(
         update = { map ->
             map.overlays.clear()
             val points = located.map { (_, p) -> OsmPoint(p.lat, p.lon) }
-            located.zipWithNext().forEach { (from, to) ->
+            located.zipWithNext().forEachIndexed { leg, (from, to) ->
+                // Follows the rail track when known; otherwise the line joins the two stations directly.
+                val track = legs.getOrNull(leg) ?: listOf(from.second, to.second)
                 val line = Polyline(map).apply {
-                    setPoints(listOf(OsmPoint(from.second.lat, from.second.lon), OsmPoint(to.second.lat, to.second.lon)))
+                    setPoints(track.map { OsmPoint(it.lat, it.lon) })
                     outlinePaint.color = colorArgb(if (states[to.first].passed) PassedStopColor else UpcomingStopColor)
                     outlinePaint.strokeWidth = 12f
                     // Only station markers should respond to taps; the route line has no info to show.
                     setOnClickListener { _, _, _ -> true }
                 }
                 map.overlays.add(line)
+                // The leg leaving the last departed station is green for its first half, showing the train is on it.
+                val departed = from.first == lastIndex && status.stops[from.first].departureActualMillis != null
+                if (departed && to.first > lastIndex) {
+                    val travelled = Polyline(map).apply {
+                        setPoints(track.take(maxOf(2, track.size / 2)).map { OsmPoint(it.lat, it.lon) })
+                        outlinePaint.color = colorArgb(PassedStopColor)
+                        outlinePaint.strokeWidth = 12f
+                        setOnClickListener { _, _, _ -> true }
+                    }
+                    map.overlays.add(travelled)
+                }
+                // Between listed stops the detected station is on the track: green runs up to it.
+                if (between != null && between.position.leg == leg) {
+                    val upToStation = track.take(between.position.vertex + 1) + between.point
+                    map.overlays.add(
+                        Polyline(map).apply {
+                            setPoints(upToStation.map { OsmPoint(it.lat, it.lon) })
+                            outlinePaint.color = colorArgb(PassedStopColor)
+                            outlinePaint.strokeWidth = 12f
+                            setOnClickListener { _, _, _ -> true }
+                        },
+                    )
+                }
             }
             located.forEach { (index, point) ->
                 val isLast = index == lastIndex
                 val size = if (isLast) 40 else 26
                 val color = when {
-                    isLast -> delayColor(states[index].delayMin)
                     states[index].passed -> PassedStopColor
                     else -> UpcomingStopColor
                 }
@@ -189,6 +292,27 @@ private fun RouteMap(
                             marker.showInfoWindow()
                             true
                         }
+                    },
+                )
+            }
+            between?.let { station ->
+                map.overlays.add(
+                    Marker(map).apply {
+                        position = OsmPoint(station.point.lat, station.point.lon)
+                        icon = circleIcon(map.context, PassedStopColor, 18)
+                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                        setOnMarkerClickListener { _, _ -> true }
+                    },
+                )
+            }
+            // Drawn last so the user's own position stays visible above the stop markers.
+            me?.let { point ->
+                map.overlays.add(
+                    Marker(map).apply {
+                        position = OsmPoint(point.lat, point.lon)
+                        icon = circleIcon(map.context, MyPositionColor, 18)
+                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                        setOnMarkerClickListener { _, _ -> true }
                     },
                 )
             }
@@ -225,6 +349,10 @@ private fun circleIcon(context: Context, color: Color, diameterDp: Int): Drawabl
 }
 
 private fun colorArgb(color: Color): Int = color.toArgb()
+
+/** Blue, distinct from the green and orange stop colours. */
+private val MyPositionColor = Color(0xFF1E88E5)
+private const val LOCATION_TIMEOUT_MS = 15_000L
 
 /** Text shown in a station's map bubble: its time and delay, matching the stop list. */
 private fun stopSnippet(context: Context, stop: TrainStop, delayMin: Int?): String {

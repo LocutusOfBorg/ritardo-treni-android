@@ -8,7 +8,11 @@
 - Option to hide cancelled trains.
 - EC FR, Frecce and Intercity Notte classified correctly.
 - Refreshing quickly no longer shows "The coroutine scope left the composition".
-- New "Nascondi arrivati" filter on the Arrivi board.
+- "Nascondi arrivati" on the Arrivi board and "Nascondi partiti" on the Partenze board.
+- Train map follows the railway track (routing by OpenRailRouting, © OpenStreetMap contributors) and falls back to straight lines.
+- "Vicino a me" lists the nearest stations, using the phone's location (asked only when tapped). Station coordinates are bundled offline.
+- Train map shows your own position as a blue dot (asked only when tapped, refreshed with the train).
+- Fixed the last detected station not matching its stop when the names differ by accent or apostrophe, so the passed stops and the green leg are drawn correctly.
 
 ## 0.21 (versionCode 21)
 

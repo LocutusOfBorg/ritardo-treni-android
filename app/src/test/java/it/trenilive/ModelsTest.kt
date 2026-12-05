@@ -5,6 +5,7 @@ import it.trenilive.domain.TrainStatus
 import it.trenilive.domain.TrainStop
 import it.trenilive.domain.TrainType
 import it.trenilive.domain.etaAt
+import it.trenilive.domain.lastDetectedIndex
 import it.trenilive.domain.stopStates
 import it.trenilive.domain.trainTypeOf
 import org.junit.Assert.assertEquals
@@ -71,6 +72,20 @@ class ModelsTest {
         )
         val states = status.stopStates(now = 15 * minute).map { it.passed }
         assertEquals(listOf(true, true, false), states)
+    }
+
+    @Test
+    fun lastDetectedStationMatchesDespiteAccentAndApostrophe() {
+        val status = TrainStatus(
+            number = "3126", category = "REG", operator = "Trenitalia", origin = null, destination = null,
+            delayMin = 1, lastStation = "MONDOVI'", lastDetectionMillis = null, arrived = false,
+            stops = listOf(
+                stop("CEVA", "S1", scheduled = 0, actual = 0, delay = 3),
+                stop("MONDOVÌ", "S2", scheduled = 10 * minute, actual = 10 * minute, delay = 1),
+                stop("FOSSANO", "S3", scheduled = 20 * minute, actual = null, delay = null),
+            ),
+        )
+        assertEquals(1, status.lastDetectedIndex())
     }
 
     @Test

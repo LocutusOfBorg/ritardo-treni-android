@@ -38,6 +38,7 @@ import it.trenilive.domain.TrainRef
 import it.trenilive.domain.TrainSearchResult
 import it.trenilive.domain.TrainStatus
 import it.trenilive.domain.TrainStop
+import it.trenilive.domain.lastDetectedIndex
 import it.trenilive.domain.stopStates
 import kotlinx.coroutines.delay
 
@@ -253,7 +254,7 @@ private fun TrainStatusContent(status: TrainStatus, onOpenStation: (Station) -> 
                         )
                     }
                     if (status.arrived) {
-                        val arrivedStop = status.stops.lastOrNull { it.station == last } ?: status.stops.lastOrNull()
+                        val arrivedStop = status.stops.getOrNull(status.lastDetectedIndex()) ?: status.stops.lastOrNull()
                         if (arrivedStop != null) {
                             Text(
                                 stringResource(

@@ -10,6 +10,7 @@ import it.trenilive.domain.TrainRef
 import it.trenilive.domain.TrainSearchResult
 import it.trenilive.domain.TrainStatus
 import it.trenilive.domain.TrainStop
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -25,6 +26,7 @@ import java.util.concurrent.ConcurrentHashMap
 class TreniRepository(
     private val viaggiaTreno: ViaggiaTrenoApi = ViaggiaTrenoApi(),
     private val italo: ItaloApi = ItaloApi(),
+    private val rail: RailRoutingApi = RailRoutingApi(),
 ) {
     /** Italo board rows by train number, with the station they were listed at. */
     private val italoBoardEntries = ConcurrentHashMap<String, Pair<String, BoardEntry>>()
@@ -222,6 +224,32 @@ class TreniRepository(
         stops.map { stop -> async { stop.code?.let { locate(it) } } }.awaitAll()
     }
 
+    /**
+     * Track geometry for each leg between consecutive positions, in order. A null leg has no known track
+     * and should be drawn straight.
+     */
+    suspend fun railLegs(points: List<GeoPoint>): List<List<GeoPoint>?> = coroutineScope {
+        val gate = Semaphore(RAIL_PARALLEL_REQUESTS)
+        points.zipWithNext().map { (from, to) ->
+            async { gate.withPermit { railLeg(from, to) } }
+        }.awaitAll()
+    }
+
+    private suspend fun railLeg(from: GeoPoint, to: GeoPoint): List<GeoPoint>? {
+        val key = from to to
+        railLegs[key]?.let { return it.takeIf { track -> track.isNotEmpty() } }
+        val track = try {
+            rail.path(from, to)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // A network failure is not cached, so the next refresh tries again.
+            return null
+        }
+        railLegs[key] = track.orEmpty()
+        return track
+    }
+
     private suspend fun locate(code: String): GeoPoint? {
         locations[code]?.let { return it }
         val point = runCatching {
@@ -238,6 +266,12 @@ class TreniRepository(
     private companion object {
         /** Station positions do not change, so they are kept for the whole session. */
         val locations = ConcurrentHashMap<String, GeoPoint>()
+
+        /** Track between two consecutive stations; an empty list records that no connection exists. */
+        val railLegs = ConcurrentHashMap<Pair<GeoPoint, GeoPoint>, List<GeoPoint>>()
+
+        /** Keeps the map from opening a burst of routing requests at once. */
+        const val RAIL_PARALLEL_REQUESTS = 4
 
         /** Italo trains scheduled from 3 hours ago to 30 minutes ahead are looked up for their actual station times. */
         const val ACTUAL_LOOKAHEAD_MS = 30 * 60_000L

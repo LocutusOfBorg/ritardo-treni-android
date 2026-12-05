@@ -212,27 +212,19 @@ fun StopDetails(stop: TrainStop, notDeparted: Boolean = false, delayMin: Int? = 
             )
         }
     }
-    if (hasDeparture && notDeparted) {
+    if (hasDeparture) {
         Text(
             stringResource(R.string.stop_departure_planned, formatTime(stop.departureScheduledMillis)),
             style = MaterialTheme.typography.bodySmall,
         )
-        Text(stringResource(R.string.stop_departure_actual_pending), style = MaterialTheme.typography.bodySmall)
-    } else if (hasDeparture) {
-        Text(
-            stringResource(R.string.stop_departure_planned, formatTime(stop.departureScheduledMillis)),
-            style = MaterialTheme.typography.bodySmall,
-        )
-        if (stop.departureActualMillis != null) {
+        // The real departure is shown only once the train has left; until then it stays pending.
+        if (!notDeparted && stop.departureActualMillis != null) {
             Text(
                 stringResource(R.string.stop_departure_actual, formatTime(stop.departureActualMillis)),
                 style = MaterialTheme.typography.bodySmall,
             )
         } else {
-            Text(
-                stringResource(R.string.stop_departure_expected, formatTime(expected(stop.departureScheduledMillis))),
-                style = MaterialTheme.typography.bodySmall,
-            )
+            Text(stringResource(R.string.stop_departure_actual_pending), style = MaterialTheme.typography.bodySmall)
         }
     }
     if (!hasArrival && !hasDeparture) {

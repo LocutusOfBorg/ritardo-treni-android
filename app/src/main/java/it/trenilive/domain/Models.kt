@@ -1,5 +1,6 @@
 package it.trenilive.domain
 
+import java.text.Normalizer
 import kotlinx.serialization.Serializable
 
 /** Origin code used for Italo trains, which come from Italo's own API rather than ViaggiaTreno. */
@@ -126,11 +127,23 @@ private val REGIONAL_CATEGORIES = setOf("RV", "R", "RE", "LEC", "S")
 data class StopState(val passed: Boolean, val delayMin: Int?)
 
 /**
+ * Index of the stop where the train was last detected, or -1. ViaggiaTreno spells some station names
+ * differently between fields (for example an apostrophe or an accent), so names are compared loosely.
+ */
+fun TrainStatus.lastDetectedIndex(): Int {
+    val last = lastStation?.let(::comparableName) ?: return -1
+    return stops.indexOfLast { comparableName(it.station) == last }
+}
+
+internal fun comparableName(name: String): String =
+    Normalizer.normalize(name, Normalizer.Form.NFD).replace(Regex("\\p{M}"), "").filter { it.isLetterOrDigit() }.uppercase()
+
+/**
  * Upcoming stops carry no real delay yet (the API reports 0), so they inherit the delay
  * at the last checkpoint, falling back to the train's overall delay.
  */
 fun TrainStatus.stopStates(now: Long = System.currentTimeMillis()): List<StopState> {
-    val lastIndex = stops.indexOfLast { it.station == lastStation }
+    val lastIndex = lastDetectedIndex()
     val checkpointDelay = stops.getOrNull(lastIndex)?.delayMin ?: delayMin
     // Without a known position (Italo), a stop counts as passed once its scheduled time plus delay is past.
     val byTime = lastStation == null

@@ -15,6 +15,11 @@
     <string name="stations_title">Estaciones</string>
     <string name="station_search_hint">Busca una estación (p. ej. Milán, Roma)</string>
     <string name="stations_intro">Paneles de salidas y llegadas con retrasos en directo.</string>
+    <string name="nearby_button">Cerca de mí</string>
+    <string name="nearby_title">Estaciones cercanas</string>
+    <string name="nearby_close">Cerrar</string>
+    <string name="location_denied">Permite el acceso a la ubicación para encontrar estaciones cercanas.</string>
+    <string name="location_unavailable">Ubicación no disponible. Activa la localización e inténtalo de nuevo.</string>
     <string name="station_code">Código %1$s</string>
     <string name="departures">Salidas</string>
     <string name="arrivals">Llegadas</string>
@@ -101,13 +106,17 @@
     <string name="type_other">Otros</string>
     <string name="hide_cancelled">Ocultar cancelados</string>
     <string name="hide_arrived">Ocultar llegados</string>
+    <string name="hide_departed">Ocultar salidos</string>
     <string name="no_matching_type">No hay salidas de este tipo.</string>
     <string name="open_map">Mapa</string>
     <string name="map_title">Mapa · Tren %1$s</string>
     <string name="map_legend_passed">Pasadas</string>
     <string name="map_legend_upcoming">Próximas</string>
+    <string name="map_legend_me">Tú</string>
+    <string name="map_locate_me">Mostrar mi posición</string>
     <string name="map_last_detected">Último registro: %1$s</string>
     <string name="map_note">ViaggiaTreno no publica la posición en tiempo real del tren, así que el marcador muestra la última estación registrada. Las estaciones sin coordenadas aparecen debajo del mapa.</string>
     <string name="map_no_positions">No hay posiciones de estaciones disponibles para este tren.</string>
+    <string name="map_attribution">© OpenStreetMap contributors</string>
     <string name="map_no_position_stop">Sin posición</string>
 </resources>

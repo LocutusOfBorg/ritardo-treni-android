@@ -1,0 +1,69 @@
+package it.trenilive.data
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationManager
+import android.os.CancellationSignal
+import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
+import it.trenilive.domain.GeoPoint
+import it.trenilive.domain.LocatedStation
+import it.trenilive.domain.NearbyStation
+import it.trenilive.domain.catalogueLocation
+import it.trenilive.domain.nearestStations
+import it.trenilive.domain.parseStationCatalogue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.resume
+import kotlinx.coroutines.suspendCancellableCoroutine
+
+/** Station coordinates bundled in assets/stations.csv, parsed on first use. */
+class StationCatalogue(private val context: Context) {
+    private val stations: List<LocatedStation> by lazy {
+        parseStationCatalogue(context.assets.open(FILE).bufferedReader().use { it.readText() })
+    }
+
+    suspend fun nearest(from: GeoPoint, limit: Int): List<NearbyStation> = withContext(Dispatchers.Default) {
+        nearestStations(stations, from, limit)
+    }
+
+    suspend fun location(name: String): GeoPoint? = withContext(Dispatchers.Default) {
+        catalogueLocation(stations, name)
+    }
+
+    private companion object {
+        const val FILE = "stations.csv"
+    }
+}
+
+fun hasLocationPermission(context: Context): Boolean =
+    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+        PackageManager.PERMISSION_GRANTED ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+        PackageManager.PERMISSION_GRANTED
+
+/**
+ * The phone's current position, or null when no location provider is switched on or none is available.
+ * Callers must check [hasLocationPermission] first.
+ */
+@SuppressLint("MissingPermission")
+suspend fun currentLocation(context: Context): GeoPoint? {
+    val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    val provider = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+        .firstOrNull { manager.isProviderEnabled(it) } ?: return null
+    return suspendCancellableCoroutine { cont ->
+        val cancel = CancellationSignal()
+        cont.invokeOnCancellation { cancel.cancel() }
+        LocationManagerCompat.getCurrentLocation(
+            manager,
+            provider,
+            cancel,
+            ContextCompat.getMainExecutor(context),
+        ) { location: Location? ->
+            if (cont.isActive) cont.resume(location?.let { GeoPoint(it.latitude, it.longitude) })
+        }
+    }
+}
