@@ -153,6 +153,8 @@ class TrackingService : Service() {
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .addAction(0, getString(R.string.notif_refresh), actionIntent(ACTION_REFRESH, REFRESH_REQUEST_CODE))
             .addAction(0, getString(R.string.notif_stop), untrackIntent(ref))
+            // A swipe-away also untracks the train, so its bell turns off.
+            .setDeleteIntent(untrackIntent(ref))
             .build()
     }
 

@@ -7,9 +7,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.core.content.ContextCompat
 import it.trenilive.service.TrackingService
 import androidx.activity.compose.BackHandler
@@ -136,17 +133,14 @@ fun TreniLiveApp(repo: TreniRepository = remember { TreniRepository() }) {
     LaunchedEffect(Unit) {
         if (trackedTrains.isNotEmpty()) TrackingService.start(context)
     }
-    // A Stop on a notification changes the tracked list while the app is in the background.
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                trackedTrains.clear()
-                trackedTrains.addAll(prefs.trackedTrains())
-            }
+    // A Stop or a swipe on a notification changes the tracked list, so the bells follow it at once.
+    DisposableEffect(Unit) {
+        val reload: () -> Unit = {
+            trackedTrains.clear()
+            trackedTrains.addAll(prefs.trackedTrains())
         }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        prefs.onTrackedTrainsChanged(reload)
+        onDispose { prefs.removeTrackedTrainsListener(reload) }
     }
 
     fun removeRecentTrain(ref: TrainRef) {

@@ -1,6 +1,7 @@
 package it.trenilive.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import it.trenilive.domain.RecentTrain
 import it.trenilive.domain.Station
 import it.trenilive.domain.TrainRef
@@ -11,6 +12,15 @@ import java.util.Locale
 /** Stores the chosen language and the recently opened trains. */
 class AppPrefs(context: Context) {
     private val prefs = context.getSharedPreferences("trenilive", Context.MODE_PRIVATE)
+    private val trackedListeners = mutableSetOf<() -> Unit>()
+    // SharedPreferences keeps only a weak reference, so the listener is held in a field.
+    private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == KEY_TRACKED_TRAINS) trackedListeners.toList().forEach { it() }
+    }
+
+    init {
+        prefs.registerOnSharedPreferenceChangeListener(prefsListener)
+    }
 
     /** "en", "it", "fr", "es" or "de". Without a saved choice, the device language is used when supported, else English. */
     fun language(): String = prefs.getString(KEY_LANGUAGE, null)
@@ -60,6 +70,15 @@ class AppPrefs(context: Context) {
 
     fun saveTrackedTrains(trains: List<TrainRef>) {
         prefs.edit().putString(KEY_TRACKED_TRAINS, JSON.encodeToString(TRAIN_REF_LIST, trains)).apply()
+    }
+
+    /** Calls [listener] after the tracked list changes, from any writer in this process. */
+    fun onTrackedTrainsChanged(listener: () -> Unit) {
+        trackedListeners += listener
+    }
+
+    fun removeTrackedTrainsListener(listener: () -> Unit) {
+        trackedListeners -= listener
     }
 
     /** Minutes between automatic refreshes of live screens; 0 turns them off. */

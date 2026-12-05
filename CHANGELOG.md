@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.27 (versionCode 27)
+
+- Info: the "Novità delle versioni" screen now lists the recent changes instead of the 0.22 notes.
+
+## 0.26 (versionCode 26)
+
+- Tracking: swiping a tracked train's notification away also stops tracking that train, so its bell turns off.
+- Tracking: the bells update at once when a notification's Stop or swipe changes the list, without reopening the app.
+
 ## 0.25 (versionCode 25)
 
 - Tracking: a bell on each train lets you add it to an ongoing notification, updated every 2 minutes, with Refresh and Stop buttons. Each tracked train has its own notification. It works with the app closed. Tracked trains are always favourites.

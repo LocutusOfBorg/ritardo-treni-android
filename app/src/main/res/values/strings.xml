@@ -68,7 +68,7 @@
     <string name="info_title">Info</string>
     <string name="news_title">Network news</string>
     <string name="changelog_title">Changelog</string>
-    <string name="changelog_text">0.22: Italo origins, platforms and route on the map; da/per and platforms on boards; hide cancelled trains; train type fixes.</string>
+    <string name="changelog_text">0.27: the what\'s-new screen lists the recent changes. 0.26: swiping a tracked train\'s notification untracks it, and bells update at once. 0.25: a bell per train starts its own ongoing notification with Refresh and Stop; one star is used everywhere.</string>
     <string name="news_empty">No news at the moment.</string>
     <string name="note_trenitalia_title">Trenitalia (incl. Frecce, Intercity, Regional)</string>
     <string name="note_trenitalia">Departures, arrivals and delays by station and by train, with stops and platforms, from RFI\'s ViaggiaTreno service.</string>
