@@ -12,6 +12,7 @@ import it.trenilive.domain.etaAt
 import it.trenilive.domain.lastDetectedIndex
 import it.trenilive.domain.nearestTrackPosition
 import it.trenilive.domain.stopStates
+import it.trenilive.domain.travelledThrough
 import it.trenilive.domain.trainTypeOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -110,6 +111,14 @@ class ModelsTest {
             listOf(GeoPoint(44.2, 7.2), GeoPoint(44.3, 7.3), GeoPoint(44.4, 7.4)),
         )
         assertEquals(TrackPosition(leg = 1, vertex = 1), nearestTrackPosition(legs, GeoPoint(44.3, 7.31)))
+    }
+
+    @Test
+    fun travelledLineRunsPastDetectedStationOnlyByTheGivenDistance() {
+        val track = (0..10).map { GeoPoint(44.0 + it * 0.001, 7.0) } // about 111 m between vertices
+        val travelled = travelledThrough(track, vertex = 2, station = track[2], pastKm = 0.3)
+        assertEquals(track.take(3) + track[2] + track.subList(3, 6), travelled)
+        assertEquals(track.take(3) + track[2] + track.subList(3, 11), travelledThrough(track, 2, track[2], 5.0))
     }
 
     @Test

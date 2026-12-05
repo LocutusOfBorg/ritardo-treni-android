@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.23 (versionCode 23)
+
+- Train map: the green travelled line runs a little past a detected station that is not a stop, since the train has gone beyond it.
+- Train map: stations the train passes without stopping are drawn as a hollow ring, with a note that they are not stops and when they were detected.
+
 ## 0.22 (versionCode 22)
 
 - Italo: origin station, platforms and route shown for trains without a per-train feed; route stops drawn on the map, with passed stops from scheduled times.

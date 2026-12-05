@@ -109,10 +109,11 @@
     <string name="hide_departed">Abgefahrene ausblenden</string>
     <string name="no_matching_type">Keine Abfahrten dieses Typs.</string>
     <string name="open_map">Karte</string>
-    <string name="map_title">Karte · Zug %1$s</string>
+    <string name="map_title">Zug %1$s · Karte</string>
     <string name="map_legend_passed">Passiert</string>
     <string name="map_legend_upcoming">Kommend</string>
     <string name="map_legend_me">Du</string>
+    <string name="map_not_a_stop">Kein Halt: Der Zug fährt hier durch, ohne zu halten. Erkannt um %1$s</string>
     <string name="map_locate_me">Meine Position anzeigen</string>
     <string name="map_note">ViaggiaTreno veröffentlicht keine Live-Position des Zuges, daher zeigt die Markierung den zuletzt erfassten Bahnhof. Bahnhöfe ohne Koordinaten stehen unter der Karte.</string>
     <string name="map_no_positions">Für diesen Zug sind keine Bahnhofspositionen verfügbar.</string>

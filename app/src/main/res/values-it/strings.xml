@@ -109,10 +109,11 @@
     <string name="hide_departed">Nascondi partiti</string>
     <string name="no_matching_type">Nessuna partenza di questo tipo.</string>
     <string name="open_map">Mappa</string>
-    <string name="map_title">Mappa · Treno %1$s</string>
+    <string name="map_title">Treno %1$s · Mappa</string>
     <string name="map_legend_passed">Già passate</string>
     <string name="map_legend_upcoming">Prossime</string>
     <string name="map_legend_me">Tu</string>
+    <string name="map_not_a_stop">Non è una fermata: il treno passa senza fermarsi. Rilevato alle %1$s</string>
     <string name="map_locate_me">Mostra la mia posizione</string>
     <string name="map_note">ViaggiaTreno non pubblica la posizione in tempo reale del treno, quindi il segnaposto indica l\'ultima stazione rilevata. Le stazioni senza coordinate sono elencate sotto la mappa.</string>
     <string name="map_no_positions">Per questo treno non sono disponibili le posizioni delle stazioni.</string>
