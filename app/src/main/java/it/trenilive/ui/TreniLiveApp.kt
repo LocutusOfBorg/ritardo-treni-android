@@ -40,7 +40,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,6 +53,9 @@ import it.trenilive.data.AppPrefs
 import it.trenilive.domain.RecentTrain
 import it.trenilive.domain.Station
 import it.trenilive.domain.NewsItem
+import it.trenilive.domain.StrikeNotice
+import it.trenilive.domain.TicketSites
+import java.time.format.DateTimeFormatter
 import it.trenilive.domain.TrainRef
 
 private enum class Tab(val labelRes: Int) {
@@ -327,6 +332,36 @@ private fun NewsCard(item: NewsItem) {
     }
 }
 
+private const val STRIKE_CALENDAR_URL = "https://scioperi.mit.gov.it/mit2/public/scioperi"
+
+@Composable
+private fun StrikeCard(strike: StrikeNotice) {
+    val dates = if (strike.startDate == strike.endDate) {
+        strike.startDate.format(STRIKE_DATE)
+    } else {
+        stringResource(R.string.strike_dates, strike.startDate.format(STRIKE_DATE), strike.endDate.format(STRIKE_DATE))
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(dates, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (strike.mode.isNotEmpty()) {
+                Text(stringResource(R.string.strike_mode, strike.mode), style = MaterialTheme.typography.bodyMedium)
+            }
+            if (strike.scope.isNotEmpty()) {
+                Text(stringResource(R.string.strike_scope, strike.scope), style = MaterialTheme.typography.bodyMedium)
+            }
+            if (strike.staff.isNotEmpty()) {
+                Text(stringResource(R.string.strike_staff, strike.staff), style = MaterialTheme.typography.bodyMedium)
+            }
+            if (strike.unions.isNotEmpty()) {
+                Text(stringResource(R.string.strike_unions, strike.unions), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+private val STRIKE_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun InfoScreen(
@@ -336,11 +371,13 @@ private fun InfoScreen(
     onRefreshChange: (Int) -> Unit,
 ) {
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
     val current = AppPrefs(context).language()
     val appVersion = remember {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
     }
     val news = rememberLoad { repo.news() }
+    val strikes = rememberLoad { repo.strikes() }
     val notes = listOf(
         stringResource(R.string.note_trenitalia_title) to stringResource(R.string.note_trenitalia),
         stringResource(R.string.note_trenord_title) to stringResource(R.string.note_trenord),
@@ -349,6 +386,18 @@ private fun InfoScreen(
     )
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { ScreenHeader(stringResource(R.string.info_title)) }
+        item {
+            Text(stringResource(R.string.buy_tickets_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                listOf(
+                    "Trenitalia" to TicketSites.TRENITALIA,
+                    "Italo" to TicketSites.ITALO,
+                    "Trenord" to TicketSites.TRENORD,
+                ).forEach { (name, url) ->
+                    OutlinedButton(onClick = { uriHandler.openUri(url) }) { Text(name, maxLines = 1) }
+                }
+            }
+        }
         item {
             Text(stringResource(R.string.language_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
@@ -391,21 +440,29 @@ private fun InfoScreen(
                 items(state.value) { NewsCard(it) }
             }
         }
+        item {
+            Text(stringResource(R.string.strikes_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        }
+        when (val state = strikes) {
+            Load.Loading -> item { CenteredProgress() }
+            is Load.Failed -> item { ErrorText(state.message) }
+            is Load.Ok -> if (state.value.isEmpty()) {
+                item { Text(stringResource(R.string.strikes_empty), style = MaterialTheme.typography.bodyMedium) }
+            } else {
+                items(state.value) { StrikeCard(it) }
+            }
+        }
+        item {
+            OutlinedButton(onClick = { uriHandler.openUri(STRIKE_CALENDAR_URL) }) {
+                Text(stringResource(R.string.strikes_open_source), maxLines = 1)
+            }
+        }
         items(notes) { note ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
                     Text(note.first, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
                     Text(note.second, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-        }
-        item {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text(stringResource(R.string.changelog_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp))
-                    Text(stringResource(R.string.changelog_text), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }

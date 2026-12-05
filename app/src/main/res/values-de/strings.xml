@@ -68,8 +68,15 @@
     <string name="platforms_expected_actual">Gleis geplant %1$s\nGleis tatsächlich %2$s</string>
     <string name="info_title">Info</string>
     <string name="news_title">Netznachrichten</string>
-    <string name="changelog_title">Änderungsprotokoll</string>
     <string name="news_empty">Im Moment keine Nachrichten.</string>
+    <string name="strikes_title">Bahnstreiks</string>
+    <string name="strikes_empty">Keine Bahnstreiks angekündigt.</string>
+    <string name="strikes_open_source">Offizieller MIT-Kalender öffnen</string>
+    <string name="strike_dates">Vom %1$s bis %2$s</string>
+    <string name="strike_mode">Zeiten: %1$s</string>
+    <string name="strike_scope">Gebiet: %1$s</string>
+    <string name="strike_staff">Personal: %1$s</string>
+    <string name="strike_unions">Gewerkschaften: %1$s</string>
     <string name="note_trenitalia_title">Trenitalia (inkl. Frecce, Intercity, Regional)</string>
     <string name="note_trenitalia">Abfahrten, Ankünfte und Verspätungen nach Bahnhof und nach Zug, mit Halten und Gleisen, aus dem ViaggiaTreno-Dienst von RFI.</string>
     <string name="note_trenord_title">Trenord</string>
@@ -109,6 +116,8 @@
     <string name="hide_departed">Abgefahrene ausblenden</string>
     <string name="no_matching_type">Keine Abfahrten dieses Typs.</string>
     <string name="open_map">Karte</string>
+    <string name="buy_ticket">Ticket kaufen</string>
+    <string name="buy_tickets_title">Tickets kaufen</string>
     <string name="map_title">Zug %1$s · Karte</string>
     <string name="map_legend_passed">Passiert</string>
     <string name="map_legend_upcoming">Kommend</string>
@@ -133,4 +142,10 @@
     <string name="notif_from">Ab %1$s</string>
     <string name="track_add">Für diesen Zug benachrichtigen</string>
     <string name="track_remove">Benachrichtigung für diesen Zug beenden</string>
+    <string name="buy_ticket_station_hint">Abfahrtsbahnhof</string>
+    <string name="buy_ticket_day">Datum</string>
+    <string name="buy_ticket_departures">Abfahrten heute ab %1$s</string>
+    <string name="buy_ticket_empty">Keine Abfahrten gefunden.</string>
+    <string name="buy_ticket_future_note">Züge an anderen Tagen werden hier nicht angezeigt. Wähle deinen Zug auf der Website des Anbieters.</string>
+    <string name="buy_ticket_choose_operator">Auf der Website des Anbieters kaufen</string>
 </resources>

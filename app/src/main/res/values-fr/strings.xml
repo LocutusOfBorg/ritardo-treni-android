@@ -68,8 +68,15 @@
     <string name="platforms_expected_actual">Voie prévue %1$s\nVoie réelle %2$s</string>
     <string name="info_title">Infos</string>
     <string name="news_title">Actualités du réseau</string>
-    <string name="changelog_title">Journal des modifications</string>
     <string name="news_empty">Aucune actualité pour le moment.</string>
+    <string name="strikes_title">Grèves ferroviaires</string>
+    <string name="strikes_empty">Aucune grève ferroviaire annoncée.</string>
+    <string name="strikes_open_source">Ouvrir le calendrier officiel du MIT</string>
+    <string name="strike_dates">Du %1$s au %2$s</string>
+    <string name="strike_mode">Horaires : %1$s</string>
+    <string name="strike_scope">Zone : %1$s</string>
+    <string name="strike_staff">Personnel : %1$s</string>
+    <string name="strike_unions">Syndicats : %1$s</string>
     <string name="note_trenitalia_title">Trenitalia (dont Frecce, Intercity, Régionaux)</string>
     <string name="note_trenitalia">Départs, arrivées, retards par gare et par train avec arrêts et voies, via le service ViaggiaTreno de RFI.</string>
     <string name="note_trenord_title">Trenord</string>
@@ -109,6 +116,8 @@
     <string name="hide_departed">Masquer les partis</string>
     <string name="no_matching_type">Aucun départ de ce type.</string>
     <string name="open_map">Carte</string>
+    <string name="buy_ticket">Acheter un billet</string>
+    <string name="buy_tickets_title">Acheter des billets</string>
     <string name="map_title">Train %1$s · Carte</string>
     <string name="map_legend_passed">Passées</string>
     <string name="map_legend_upcoming">À venir</string>
@@ -133,4 +142,10 @@
     <string name="notif_from">Au départ de %1$s</string>
     <string name="track_add">Notifier pour ce train</string>
     <string name="track_remove">Ne plus notifier pour ce train</string>
+    <string name="buy_ticket_station_hint">Gare de départ</string>
+    <string name="buy_ticket_day">Date</string>
+    <string name="buy_ticket_departures">Départs d\'aujourd\'hui depuis %1$s</string>
+    <string name="buy_ticket_empty">Aucun départ trouvé.</string>
+    <string name="buy_ticket_future_note">Les trains des autres jours ne sont pas listés ici. Choisissez votre train sur le site de l\'opérateur.</string>
+    <string name="buy_ticket_choose_operator">Acheter sur le site de l\'opérateur</string>
 </resources>

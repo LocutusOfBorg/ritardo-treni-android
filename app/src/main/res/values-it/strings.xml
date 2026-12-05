@@ -68,9 +68,15 @@
     <string name="platforms_expected_actual">Binario atteso %1$s\nBinario reale %2$s</string>
     <string name="info_title">Info</string>
     <string name="news_title">Notizie dalla rete</string>
-    <string name="changelog_title">Novità delle versioni</string>
-    <string name="changelog_text">0.29: le notifiche dicono "arrivato" per un treno già arrivato e mostrano la stazione di partenza. Toccando una stazione sulla mappa si aprono arrivi e partenze. 0.28: la mappa cerca per nome le stazioni che ViaggiaTreno non posiziona, così compaiono fermate come quelle tra Torino Porta Susa e Ciriè.</string>
     <string name="news_empty">Nessuna notizia al momento.</string>
+    <string name="strikes_title">Scioperi ferroviari</string>
+    <string name="strikes_empty">Nessuno sciopero ferroviario annunciato.</string>
+    <string name="strikes_open_source">Apri il calendario ufficiale MIT</string>
+    <string name="strike_dates">Dal %1$s al %2$s</string>
+    <string name="strike_mode">Orario: %1$s</string>
+    <string name="strike_scope">Area: %1$s</string>
+    <string name="strike_staff">Personale: %1$s</string>
+    <string name="strike_unions">Sindacati: %1$s</string>
     <string name="note_trenitalia_title">Trenitalia (incluse Frecce, Intercity, Regionali)</string>
     <string name="note_trenitalia">Partenze, arrivi, ritardi per stazione e per treno con fermate e binari, dal servizio ViaggiaTreno di RFI.</string>
     <string name="note_trenord_title">Trenord</string>
@@ -110,6 +116,8 @@
     <string name="hide_departed">Nascondi partiti</string>
     <string name="no_matching_type">Nessuna partenza di questo tipo.</string>
     <string name="open_map">Mappa</string>
+    <string name="buy_ticket">Acquista biglietto</string>
+    <string name="buy_tickets_title">Acquista biglietti</string>
     <string name="map_title">Treno %1$s · Mappa</string>
     <string name="map_legend_passed">Già passate</string>
     <string name="map_legend_upcoming">Prossime</string>
@@ -134,4 +142,10 @@
     <string name="notif_from">Da %1$s</string>
     <string name="track_add">Notifica questo treno</string>
     <string name="track_remove">Smetti di notificare questo treno</string>
+    <string name="buy_ticket_station_hint">Stazione di partenza</string>
+    <string name="buy_ticket_day">Data</string>
+    <string name="buy_ticket_departures">Partenze di oggi da %1$s</string>
+    <string name="buy_ticket_empty">Nessuna partenza trovata.</string>
+    <string name="buy_ticket_future_note">I treni degli altri giorni non sono elencati qui. Scegli il treno sul sito dell\'operatore.</string>
+    <string name="buy_ticket_choose_operator">Acquista sul sito dell\'operatore</string>
 </resources>

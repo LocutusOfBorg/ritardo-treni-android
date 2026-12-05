@@ -13,6 +13,7 @@ import it.trenilive.MainActivity
 import it.trenilive.R
 import it.trenilive.api.TreniRepository
 import it.trenilive.data.AppPrefs
+import it.trenilive.data.withAppLanguage
 import it.trenilive.domain.TrainRef
 import it.trenilive.domain.TrainStatus
 import kotlinx.coroutines.CoroutineScope
@@ -33,6 +34,10 @@ import java.util.concurrent.ConcurrentHashMap
  * with the app closed. Polls every [POLL_INTERVAL_MS]; each notification's Refresh action polls at once.
  */
 class TrackingService : Service() {
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base.withAppLanguage())
+    }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val wakeups = Channel<Unit>(Channel.CONFLATED)
     private val results = ConcurrentHashMap<TrainRef, Result<TrainStatus>>()

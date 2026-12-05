@@ -5,6 +5,7 @@ import it.trenilive.domain.GeoPoint
 import it.trenilive.domain.ITALO_ORIGIN
 import it.trenilive.domain.ITALO_STATION_PREFIX
 import it.trenilive.domain.NewsItem
+import it.trenilive.domain.StrikeNotice
 import it.trenilive.domain.Station
 import it.trenilive.domain.TrainRef
 import it.trenilive.domain.TrainSearchResult
@@ -28,6 +29,7 @@ class TreniRepository(
     private val italo: ItaloApi = ItaloApi(),
     private val rail: RailRoutingApi = RailRoutingApi(),
     private val stationSearch: StationSearchApi = StationSearchApi(),
+    private val mitStrikes: MitStrikesApi = MitStrikesApi(),
 ) {
     /** Italo board rows by train number, with the station they were listed at. */
     private val italoBoardEntries = ConcurrentHashMap<String, Pair<String, BoardEntry>>()
@@ -41,6 +43,8 @@ class TreniRepository(
     suspend fun searchStations(query: String): List<Station> = viaggiaTreno.searchStations(query)
 
     suspend fun news(): List<NewsItem> = viaggiaTreno.news()
+
+    suspend fun strikes(): List<StrikeNotice> = mitStrikes.strikes()
 
     suspend fun stationBoard(station: Station, arrival: Boolean): List<BoardEntry> {
         if (station.code.startsWith(ITALO_STATION_PREFIX)) {

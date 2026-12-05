@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.31 (versionCode 32)
+
+- Tickets: the Stations tab has a "Buy ticket" button. Pick a departure station and a day; today's departures open the operator's booking site when tapped.
+- Strikes: Info lists the active and upcoming rail strikes from the Ministry of Infrastructure calendar.
+
+## 0.30 (versionCode 31)
+
+- Tickets: a "Buy ticket" button on each train opens the booking site of its operator, and Info lists the Trenitalia, Italo and Trenord sites.
+
+## 0.29.1 (versionCode 30)
+
+- Notifications: the tracking notifications use the language chosen in the app, not the phone's language.
+
 ## 0.29 (versionCode 29)
 
 - Notifications: a train that has arrived says "arrived" instead of "on time", and the notification shows the departing station.

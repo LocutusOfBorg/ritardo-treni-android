@@ -1,6 +1,7 @@
 package it.trenilive.domain
 
 import java.text.Normalizer
+import java.time.LocalDate
 import kotlinx.serialization.Serializable
 
 /** Origin code used for Italo trains, which come from Italo's own API rather than ViaggiaTreno. */
@@ -57,6 +58,16 @@ data class RecentTrain(val ref: TrainRef)
 
 /** A network notice from ViaggiaTreno's "Trenitalia informa" feed. */
 data class NewsItem(val title: String, val dateMillis: Long?, val text: String)
+
+/** A rail strike from the Ministry of Infrastructure's calendar. [mode] and [unions] are shown as published (Italian). */
+data class StrikeNotice(
+    val startDate: LocalDate,
+    val endDate: LocalDate,
+    val mode: String,
+    val scope: String,
+    val staff: String,
+    val unions: String,
+)
 
 data class TrainSearchResult(
     val number: String,

@@ -2,13 +2,11 @@ package it.trenilive
 
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
-import it.trenilive.data.AppPrefs
+import it.trenilive.data.withAppLanguage
 import it.trenilive.domain.TrainRef
 import it.trenilive.service.TrackingService
-import java.util.Locale
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -30,9 +28,7 @@ class MainActivity : ComponentActivity() {
     private var openTrain by mutableStateOf<TrainRef?>(null)
 
     override fun attachBaseContext(base: Context) {
-        val locale = Locale.forLanguageTag(AppPrefs(base).language())
-        val config = Configuration(base.resources.configuration).apply { setLocale(locale) }
-        super.attachBaseContext(base.createConfigurationContext(config))
+        super.attachBaseContext(base.withAppLanguage())
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

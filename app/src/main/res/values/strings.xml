@@ -68,9 +68,15 @@
     <string name="platforms_expected_actual">Expected platform %1$s\nActual platform %2$s</string>
     <string name="info_title">Info</string>
     <string name="news_title">Network news</string>
-    <string name="changelog_title">Changelog</string>
-    <string name="changelog_text">0.29: notifications say "arrived" for a train that has arrived and show the departing station. Tapping a station on the map opens its arrivals and departures. 0.28: the map looks up stations that ViaggiaTreno does not place, by name, so stops such as those between Torino Porta Susa and Ciriè appear.</string>
     <string name="news_empty">No news at the moment.</string>
+    <string name="strikes_title">Rail strikes</string>
+    <string name="strikes_empty">No rail strikes announced.</string>
+    <string name="strikes_open_source">Open the official MIT calendar</string>
+    <string name="strike_dates">From %1$s to %2$s</string>
+    <string name="strike_mode">Hours: %1$s</string>
+    <string name="strike_scope">Area: %1$s</string>
+    <string name="strike_staff">Staff: %1$s</string>
+    <string name="strike_unions">Unions: %1$s</string>
     <string name="note_trenitalia_title">Trenitalia (incl. Frecce, Intercity, Regional)</string>
     <string name="note_trenitalia">Departures, arrivals and delays by station and by train, with stops and platforms, from RFI\'s ViaggiaTreno service.</string>
     <string name="note_trenord_title">Trenord</string>
@@ -110,6 +116,8 @@
     <string name="hide_departed">Hide departed</string>
     <string name="no_matching_type">No departures of this type.</string>
     <string name="open_map">Map</string>
+    <string name="buy_ticket">Buy ticket</string>
+    <string name="buy_tickets_title">Buy tickets</string>
     <string name="map_title">Train %1$s · Map</string>
     <string name="map_legend_passed">Passed</string>
     <string name="map_legend_upcoming">Upcoming</string>
@@ -134,4 +142,10 @@
     <string name="notif_from">From %1$s</string>
     <string name="track_add">Notify about this train</string>
     <string name="track_remove">Stop notifying about this train</string>
+    <string name="buy_ticket_station_hint">Departure station</string>
+    <string name="buy_ticket_day">Date</string>
+    <string name="buy_ticket_departures">Departures today from %1$s</string>
+    <string name="buy_ticket_empty">No departures found.</string>
+    <string name="buy_ticket_future_note">Trains for other days aren\'t listed here. Pick your train on the operator\'s website.</string>
+    <string name="buy_ticket_choose_operator">Buy on the operator\'s website</string>
 </resources>

@@ -2,12 +2,20 @@ package it.trenilive.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import it.trenilive.domain.RecentTrain
 import it.trenilive.domain.Station
 import it.trenilive.domain.TrainRef
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.util.Locale
+
+/** A context whose resources use the language chosen in the app, so activities and services agree. */
+fun Context.withAppLanguage(): Context {
+    val locale = Locale.forLanguageTag(AppPrefs(this).language())
+    val config = Configuration(resources.configuration).apply { setLocale(locale) }
+    return createConfigurationContext(config)
+}
 
 /** Stores the chosen language and the recently opened trains. */
 class AppPrefs(context: Context) {
