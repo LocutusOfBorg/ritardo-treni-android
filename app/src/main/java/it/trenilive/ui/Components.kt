@@ -21,6 +21,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -321,6 +322,29 @@ fun DelayChip(delayMin: Int?, arrived: Boolean = false, modifier: Modifier = Mod
 }
 
 @Composable
+fun TrackButton(tracked: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            Icons.Default.Notifications,
+            contentDescription = stringResource(if (tracked) R.string.track_remove else R.string.track_add),
+            tint = if (tracked) Color(0xFFFFB300) else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** The one star used for favourites everywhere: yellow when on, grey outline when off. */
+@Composable
+fun StarButton(on: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Text(
+            if (on) "★" else "☆",
+            fontSize = 24.sp,
+            color = if (on) Color(0xFFFFB300) else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
 fun ScreenHeader(
     title: String,
     onBack: (() -> Unit)? = null,
@@ -328,6 +352,8 @@ fun ScreenHeader(
     refreshing: Boolean = false,
     isFavourite: Boolean = false,
     onToggleFavourite: (() -> Unit)? = null,
+    isTracked: Boolean = false,
+    onToggleTracked: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
@@ -350,15 +376,8 @@ fun ScreenHeader(
             )
         }
         Row {
-            if (onToggleFavourite != null) {
-                IconButton(onClick = onToggleFavourite) {
-                    Text(
-                        if (isFavourite) "★" else "☆",
-                        fontSize = 24.sp,
-                        color = if (isFavourite) Color(0xFFFFB300) else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            if (onToggleTracked != null) TrackButton(tracked = isTracked, onClick = onToggleTracked)
+            if (onToggleFavourite != null) StarButton(on = isFavourite, onClick = onToggleFavourite)
             if (onRefresh != null) {
                 IconButton(onClick = onRefresh) {
                     RefreshIcon(spinning = refreshing)

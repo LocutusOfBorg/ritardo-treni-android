@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,8 +52,8 @@ fun MonitorScreen(
     repo: TreniRepository,
     trains: List<TrainRef>,
     stations: List<Station>,
-    notifyOn: Boolean,
-    onNotifyChange: (Boolean) -> Unit,
+    tracked: List<TrainRef>,
+    onTrackChange: (TrainRef, Boolean) -> Unit,
     onRemoveTrain: (TrainRef) -> Unit,
     onOpenTrain: (TrainRef) -> Unit,
 ) {
@@ -114,11 +115,6 @@ fun MonitorScreen(
                 onClick = { onlyDelayed = !onlyDelayed },
                 label = { Text(stringResource(R.string.monitor_only_delayed)) },
             )
-            FilterChip(
-                selected = notifyOn,
-                onClick = { onNotifyChange(!notifyOn) },
-                label = { Text(stringResource(R.string.monitor_notify)) },
-            )
         }
         if (stations.isEmpty()) {
             Text(
@@ -167,7 +163,9 @@ fun MonitorScreen(
                             eta,
                             onClick = { onOpenTrain(monitored.ref) },
                             onLongClick = { pendingRemove = monitored },
-                            onRemove = { pendingRemove = monitored },
+                            onRemove = { onRemoveTrain(monitored.ref) },
+                            isTracked = monitored.ref in tracked,
+                            onToggleTrack = { onTrackChange(monitored.ref, monitored.ref !in tracked) },
                         )
                     }
                 }
@@ -186,6 +184,8 @@ private fun MonitorCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onRemove: () -> Unit,
+    isTracked: Boolean,
+    onToggleTrack: () -> Unit,
 ) {
     val status = monitored.status.getOrNull()
     Card(
@@ -204,9 +204,8 @@ private fun MonitorCard(
                     style = MaterialTheme.typography.titleMedium,
                 )
                 DelayChip(status?.delayMin, arrived = status?.arrived == true)
-                IconButton(onClick = onRemove) {
-                    Text("★", fontSize = 24.sp)
-                }
+                TrackButton(tracked = isTracked, onClick = onToggleTrack)
+                StarButton(on = true, onClick = onRemove)
             }
             if (status == null) {
                 Text(

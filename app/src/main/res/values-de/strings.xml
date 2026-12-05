@@ -43,8 +43,8 @@
     <string name="cancel">Abbrechen</string>
     <string name="monitor_remove_title">Aus der Überwachung entfernen?</string>
     <string name="monitor_remove_text">Zug %1$s nicht mehr überwachen?</string>
-    <string name="board_monitor_title">Zu Benachrichtigungen hinzufügen?</string>
-    <string name="board_monitor_text">Zug %1$s in der Benachrichtigung verfolgen? Aktiviere Benachrichtigung im Monitor, um ihn zu sehen.</string>
+    <string name="board_monitor_title">Zum Monitor hinzufügen?</string>
+    <string name="board_monitor_text">Zug %1$s zum Monitor hinzufügen?</string>
     <string name="board_monitor_confirm">Hinzufügen</string>
     <string name="train_title">Zug %1$s</string>
     <string name="train_from_origin">ab %1$s</string>
@@ -129,5 +129,6 @@
     <string name="notif_stop">Stoppen</string>
     <string name="notif_failed">Aktualisierung fehlgeschlagen</string>
     <string name="notif_last_seen">letzte Erfassung %1$s</string>
-    <string name="monitor_notify">Benachrichtigung</string>
+    <string name="track_add">Für diesen Zug benachrichtigen</string>
+    <string name="track_remove">Benachrichtigung für diesen Zug beenden</string>
 </resources>

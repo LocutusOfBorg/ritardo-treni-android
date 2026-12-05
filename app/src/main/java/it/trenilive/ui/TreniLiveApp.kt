@@ -6,6 +6,10 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.core.content.ContextCompat
 import it.trenilive.service.TrackingService
 import androidx.activity.compose.BackHandler
@@ -80,6 +84,9 @@ fun TreniLiveApp(repo: TreniRepository = remember { TreniRepository() }) {
     val recentStations = remember { mutableStateListOf<Station>().apply { addAll(prefs.recentStations()) } }
     val favouriteStations = remember { mutableStateListOf<Station>().apply { addAll(prefs.favouriteStations()) } }
     val favouriteTrains = remember { mutableStateListOf<TrainRef>().apply { addAll(prefs.favouriteTrains()) } }
+    // Trains with their own notification. Always a subset of favouriteTrains.
+    val trackedTrains = remember { mutableStateListOf<TrainRef>().apply { addAll(prefs.trackedTrains()) } }
+    var pendingTrack by remember { mutableStateOf<TrainRef?>(null) }
     val tab = Tab.entries[tabIndex]
     var refreshMinutes by remember { mutableIntStateOf(prefs.refreshMinutes()) }
     fun toggleFavouriteStation(station: Station) {
@@ -87,36 +94,59 @@ fun TreniLiveApp(repo: TreniRepository = remember { TreniRepository() }) {
         prefs.saveFavouriteStations(favouriteStations.toList())
     }
 
+    fun setTrackedTrains(trains: List<TrainRef>) {
+        val hadTracked = trackedTrains.isNotEmpty()
+        trackedTrains.clear()
+        trackedTrains.addAll(trains)
+        prefs.saveTrackedTrains(trains)
+        if (trains.isNotEmpty() || hadTracked) TrackingService.start(context)
+    }
+
     fun toggleFavouriteTrain(ref: TrainRef) {
-        if (!favouriteTrains.remove(ref)) favouriteTrains.add(0, ref)
+        val added = !favouriteTrains.remove(ref)
+        if (added) favouriteTrains.add(0, ref)
         prefs.saveFavouriteTrains(favouriteTrains.toList())
+        if (!added && trackedTrains.contains(ref)) setTrackedTrains(trackedTrains - ref)
     }
-    var notifyOn by remember { mutableStateOf(prefs.notificationEnabled()) }
-    fun startTracking() {
-        notifyOn = true
-        prefs.setNotificationEnabled(true)
-        TrackingService.start(context)
-    }
-    fun stopTracking() {
-        notifyOn = false
-        prefs.setNotificationEnabled(false)
-        TrackingService.stop(context)
-    }
+
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) startTracking()
+        val ref = pendingTrack
+        pendingTrack = null
+        if (granted && ref != null) setTrackedTrains(trackedTrains + ref)
     }
-    fun onNotifyChange(on: Boolean) {
-        when {
-            !on -> stopTracking()
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED ->
-                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-            else -> startTracking()
+
+    /** Turning a train's notification on also makes it a favourite, so the list stays a subset of favourites. */
+    fun setTrainTracked(ref: TrainRef, on: Boolean) {
+        if (!on) {
+            setTrackedTrains(trackedTrains - ref)
+            return
+        }
+        if (!favouriteTrains.contains(ref)) toggleFavouriteTrain(ref)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingTrack = ref
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            setTrackedTrains(trackedTrains + ref)
         }
     }
-    // Keeps the notification in step with the favourites, and restores it after the app was closed.
-    LaunchedEffect(favouriteTrains.toList()) {
-        if (notifyOn) if (favouriteTrains.isEmpty()) stopTracking() else TrackingService.start(context)
+
+    // Restores the notifications after the app was closed.
+    LaunchedEffect(Unit) {
+        if (trackedTrains.isNotEmpty()) TrackingService.start(context)
+    }
+    // A Stop on a notification changes the tracked list while the app is in the background.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                trackedTrains.clear()
+                trackedTrains.addAll(prefs.trackedTrains())
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     fun removeRecentTrain(ref: TrainRef) {
@@ -190,6 +220,8 @@ fun TreniLiveApp(repo: TreniRepository = remember { TreniRepository() }) {
                     detail.ref,
                     isFavourite = favouriteTrains.contains(detail.ref),
                     onToggleFavourite = { toggleFavouriteTrain(detail.ref) },
+                    isTracked = trackedTrains.contains(detail.ref),
+                    onToggleTracked = { setTrainTracked(detail.ref, !trackedTrains.contains(detail.ref)) },
                     onBack = ::back,
                     onOpenStation = { open(Detail.Board(it)) },
                     onOpenMap = { open(Detail.Map(detail.ref)) },
@@ -199,6 +231,8 @@ fun TreniLiveApp(repo: TreniRepository = remember { TreniRepository() }) {
                         detail.ref,
                         isFavourite = favouriteTrains.contains(detail.ref),
                         onToggleFavourite = { toggleFavouriteTrain(detail.ref) },
+                        isTracked = trackedTrains.contains(detail.ref),
+                        onToggleTracked = { setTrainTracked(detail.ref, !trackedTrains.contains(detail.ref)) },
                         onBack = ::back,
                         onOpenStation = { open(Detail.Board(it)) },
                     )
@@ -239,8 +273,8 @@ fun TreniLiveApp(repo: TreniRepository = remember { TreniRepository() }) {
                         repo,
                         trains = favouriteTrains.toList(),
                         stations = favouriteStations.toList(),
-                        notifyOn = notifyOn,
-                        onNotifyChange = ::onNotifyChange,
+                        tracked = trackedTrains.toList(),
+                        onTrackChange = ::setTrainTracked,
                         onRemoveTrain = ::toggleFavouriteTrain,
                         onOpenTrain = { open(Detail.Train(it)) },
                     )

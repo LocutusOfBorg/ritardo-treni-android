@@ -43,8 +43,8 @@
     <string name="cancel">Annulla</string>
     <string name="monitor_remove_title">Rimuovere dal monitor?</string>
     <string name="monitor_remove_text">Smettere di monitorare il treno %1$s?</string>
-    <string name="board_monitor_title">Aggiungere alle notifiche?</string>
-    <string name="board_monitor_text">Seguire il treno %1$s nella notifica? Attiva Notifica in Monitor per vederlo.</string>
+    <string name="board_monitor_title">Aggiungere al monitor?</string>
+    <string name="board_monitor_text">Aggiungere il treno %1$s al Monitor?</string>
     <string name="board_monitor_confirm">Aggiungi</string>
     <string name="train_title">Treno %1$s</string>
     <string name="train_from_origin">da %1$s</string>
@@ -129,5 +129,6 @@
     <string name="notif_stop">Ferma</string>
     <string name="notif_failed">Aggiornamento non riuscito</string>
     <string name="notif_last_seen">ultimo rilevamento %1$s</string>
-    <string name="monitor_notify">Notifica</string>
+    <string name="track_add">Notifica questo treno</string>
+    <string name="track_remove">Smetti di notificare questo treno</string>
 </resources>

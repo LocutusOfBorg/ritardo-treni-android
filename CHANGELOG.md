@@ -2,7 +2,9 @@
 
 ## 0.25 (versionCode 25)
 
-- Monitor: a "Notification" chip keeps the favourite trains in an ongoing notification, updated every 2 minutes, with Refresh and Stop buttons. It works with the app closed.
+- Tracking: a bell on each train lets you add it to an ongoing notification, updated every 2 minutes, with Refresh and Stop buttons. Each tracked train has its own notification. It works with the app closed. Tracked trains are always favourites.
+- Monitor: each card has a bell and a yellow star. Tapping the star removes the train at once.
+- The favourite star is drawn the same way everywhere.
 
 ## 0.24 (versionCode 24)
 

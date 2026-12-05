@@ -88,6 +88,8 @@ fun TrainMapScreen(
     ref: TrainRef,
     isFavourite: Boolean,
     onToggleFavourite: () -> Unit,
+    isTracked: Boolean,
+    onToggleTracked: () -> Unit,
     onBack: () -> Unit,
     onOpenStation: (Station) -> Unit,
 ) {
@@ -159,6 +161,8 @@ fun TrainMapScreen(
             refreshing = refresher.busy,
             isFavourite = isFavourite,
             onToggleFavourite = onToggleFavourite,
+            isTracked = isTracked,
+            onToggleTracked = onToggleTracked,
         )
         when (val d = data) {
             Load.Loading -> CenteredProgress()

@@ -589,11 +589,7 @@ private fun DepartureCard(
                 } else {
                     DelayChip(entry.delayMin, arrived = entry.arrival && entry.done)
                 }
-                Text(
-                    if (monitored) "★" else "☆",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(top = 4.dp).clickable(onClick = onToggleMonitor),
-                )
+                StarButton(on = monitored, onClick = onToggleMonitor)
             }
         }
     }

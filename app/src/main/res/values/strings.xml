@@ -43,8 +43,8 @@
     <string name="cancel">Cancel</string>
     <string name="monitor_remove_title">Remove from monitor?</string>
     <string name="monitor_remove_text">Stop monitoring train %1$s?</string>
-    <string name="board_monitor_title">Add to notifications?</string>
-    <string name="board_monitor_text">Track train %1$s in the notification? Turn on Notification in Monitor to see it.</string>
+    <string name="board_monitor_title">Add to monitor?</string>
+    <string name="board_monitor_text">Add train %1$s to Monitor?</string>
     <string name="board_monitor_confirm">Add</string>
     <string name="train_title">Train %1$s</string>
     <string name="train_from_origin">from %1$s</string>
@@ -130,5 +130,6 @@
     <string name="notif_stop">Stop</string>
     <string name="notif_failed">Could not update</string>
     <string name="notif_last_seen">last seen %1$s</string>
-    <string name="monitor_notify">Notification</string>
+    <string name="track_add">Notify about this train</string>
+    <string name="track_remove">Stop notifying about this train</string>
 </resources>
