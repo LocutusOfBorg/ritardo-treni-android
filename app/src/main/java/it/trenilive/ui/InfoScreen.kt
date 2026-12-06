@@ -46,6 +46,10 @@ private val LANGUAGES = listOf(
 )
 
 private const val STRIKE_CALENDAR_URL = "https://scioperi.mit.gov.it/mit2/public/scioperi"
+private object DATA_SITES {
+    const val viaggiaTreno = "http://www.viaggiatreno.it"
+    const val italo = "https://italoinviaggio.italotreno.com"
+}
 private val STRIKE_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
 @Composable
@@ -112,6 +116,7 @@ fun InfoScreen(
         stringResource(R.string.note_trenord_title) to stringResource(R.string.note_trenord),
         stringResource(R.string.note_italo_title) to stringResource(R.string.note_italo),
         stringResource(R.string.note_source_title) to stringResource(R.string.note_source),
+        stringResource(R.string.note_disclaimer_title) to stringResource(R.string.note_disclaimer),
     )
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item { ScreenHeader(stringResource(R.string.info_title)) }
@@ -122,6 +127,19 @@ fun InfoScreen(
                     "Trenitalia" to TicketSites.TRENITALIA,
                     "Italo" to TicketSites.ITALO,
                     "Trenord" to TicketSites.TRENORD,
+                ).forEach { (name, url) ->
+                    OutlinedButton(onClick = { uriHandler.openUri(url) }) { Text(name, maxLines = 1) }
+                }
+            }
+        }
+        item {
+            Text(stringResource(R.string.sources_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                listOf(
+                    "ViaggiaTreno" to DATA_SITES.viaggiaTreno,
+                    "Italo In Viaggio" to DATA_SITES.italo,
+                    "Trenord" to TicketSites.TRENORD,
+                    "MIT" to STRIKE_CALENDAR_URL,
                 ).forEach { (name, url) ->
                     OutlinedButton(onClick = { uriHandler.openUri(url) }) { Text(name, maxLines = 1) }
                 }

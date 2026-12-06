@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.34 (versionCode 35)
+
+- Search: a one- or two-digit train number (for example 66) now runs the train search.
+
+## 0.33 (versionCode 34)
+
+- Code: the Info screen, the station board and the screen files are split into smaller classes. The app behaves as before.
+
 ## 0.32 (versionCode 33)
 
 - Tickets: the "Buy ticket" station flow is removed. The Info tab still lists the Trenitalia, Italo and Trenord sites.

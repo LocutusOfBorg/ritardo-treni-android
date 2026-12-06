@@ -66,7 +66,7 @@ fun StationSearchScreen(
     onOpenTrain: (TrainRef) -> Unit,
 ) {
     val trimmed = query.trim()
-    val isTrainNumber = trimmed.length >= 3 && trimmed.all { it.isDigit() }
+    val isTrainNumber = trimmed.isNotEmpty() && trimmed.all { it.isDigit() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val catalogue = remember { StationCatalogue(context) }
