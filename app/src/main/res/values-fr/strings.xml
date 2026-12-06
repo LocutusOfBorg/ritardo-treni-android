@@ -85,6 +85,9 @@
     <string name="note_italo">Les trains et tableaux Italo (NTV) proviennent du service Italo In Viaggio. Les trains Italo ne figurent pas dans ViaggiaTreno, donc leurs arrêts ne sont pas liés aux tableaux.</string>
     <string name="note_source_title">Source des données</string>
     <string name="note_source">ViaggiaTreno est un service public non officiel pour les applications. Les données peuvent être incomplètes ou en retard par rapport au site officiel.</string>
+    <string name="sources_title">Sources officielles</string>
+    <string name="note_disclaimer_title">Avertissement</string>
+    <string name="note_disclaimer">Ritardo Treni est une application indépendante. Ce n\'est pas une entité gouvernementale et elle n\'est pas affiliée à Trenitalia, Trenord, Italo ni au ministère des Infrastructures et des Transports. Les données des trains proviennent des services publics ViaggiaTreno et Italo In Viaggio. Pour les décisions importantes, vérifiez toujours auprès de l\'opérateur.</string>
     <string name="made_by">Réalisé par Gianfranco Costamagna</string>
     <string name="app_version">Version %1$s</string>
     <string name="language_title">Langue</string>

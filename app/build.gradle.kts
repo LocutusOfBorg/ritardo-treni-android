@@ -13,8 +13,8 @@ android {
         applicationId = "it.ritardotreni"
         minSdk = 26
         targetSdk = 36
-        versionCode = 35
-        versionName = "0.34"
+        versionCode = 36
+        versionName = "0.36"
     }
 
     signingConfigs {

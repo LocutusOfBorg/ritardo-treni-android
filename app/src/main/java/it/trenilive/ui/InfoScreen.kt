@@ -46,10 +46,8 @@ private val LANGUAGES = listOf(
 )
 
 private const val STRIKE_CALENDAR_URL = "https://scioperi.mit.gov.it/mit2/public/scioperi"
-private object DATA_SITES {
-    const val viaggiaTreno = "http://www.viaggiatreno.it"
-    const val italo = "https://italoinviaggio.italotreno.com"
-}
+private const val VIAGGIATRENO_URL = "http://www.viaggiatreno.it"
+private const val ITALO_IN_VIAGGIO_URL = "https://italoinviaggio.italotreno.com"
 private val STRIKE_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
 @Composable
@@ -136,8 +134,8 @@ fun InfoScreen(
             Text(stringResource(R.string.sources_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
                 listOf(
-                    "ViaggiaTreno" to DATA_SITES.viaggiaTreno,
-                    "Italo In Viaggio" to DATA_SITES.italo,
+                    "ViaggiaTreno" to VIAGGIATRENO_URL,
+                    "Italo In Viaggio" to ITALO_IN_VIAGGIO_URL,
                     "Trenord" to TicketSites.TRENORD,
                     "MIT" to STRIKE_CALENDAR_URL,
                 ).forEach { (name, url) ->

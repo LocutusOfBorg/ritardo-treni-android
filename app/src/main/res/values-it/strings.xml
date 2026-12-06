@@ -85,6 +85,9 @@
     <string name="note_italo">Treni e tabelloni Italo (NTV) vengono letti dal servizio Italo In Viaggio. I treni Italo non compaiono in ViaggiaTreno, quindi le fermate non sono collegate ai tabelloni.</string>
     <string name="note_source_title">Fonte dati</string>
     <string name="note_source">ViaggiaTreno è un servizio pubblico non ufficiale per le app. I dati possono essere incompleti o in ritardo rispetto al sito ufficiale.</string>
+    <string name="sources_title">Fonti ufficiali</string>
+    <string name="note_disclaimer_title">Avviso</string>
+    <string name="note_disclaimer">Ritardo Treni è un\'app indipendente. Non è un ente pubblico e non è affiliata a Trenitalia, Trenord, Italo o al Ministero delle Infrastrutture e dei Trasporti. I dati dei treni provengono dai servizi pubblici ViaggiaTreno e Italo In Viaggio. Per decisioni importanti verifica sempre con il vettore.</string>
     <string name="made_by">Realizzato da Gianfranco Costamagna</string>
     <string name="app_version">Versione %1$s</string>
     <string name="language_title">Lingua</string>
