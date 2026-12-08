@@ -42,8 +42,8 @@ class ViaggiaTrenoApi(private val client: OkHttpClient = defaultClient()) {
         return runs.ifEmpty { parseTrainSearch(get("cercaNumeroTreno", number.trim())) }
     }
 
-    /** Network notices, in Italian: the feed is only published in Italian. */
-    suspend fun news(): List<NewsItem> = parseNews(get("news", "0", "it"))
+    /** General traffic notices from the "Notizie Infomobilità" section of the ViaggiaTreno site. */
+    suspend fun news(): List<NewsItem> = parseNews(get("infomobilitaRSS", "false"))
 
     suspend fun stationLocation(code: String): GeoPoint? =
         parseStationLocation(get("dettaglioStazione", code, "1"))

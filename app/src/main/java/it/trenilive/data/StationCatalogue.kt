@@ -81,6 +81,16 @@ fun locationEnabled(context: Context): Boolean {
     return listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).any { manager.isProviderEnabled(it) }
 }
 
+/** The newest position the system has cached for an enabled provider, or null. Callers must check [hasLocationPermission] first. */
+@SuppressLint("MissingPermission")
+fun lastKnownLocation(context: Context): GeoPoint? {
+    val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    return listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+        .filter { manager.isProviderEnabled(it) }
+        .firstNotNullOfOrNull { manager.getLastKnownLocation(it) }
+        ?.let { GeoPoint(it.latitude, it.longitude) }
+}
+
 /**
  * The phone's current position, or null when no location provider is switched on or none is available.
  * Callers must check [hasLocationPermission] first.

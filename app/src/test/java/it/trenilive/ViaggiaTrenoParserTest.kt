@@ -15,6 +15,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import java.time.ZoneId
 
 class ViaggiaTrenoParserTest {
 
@@ -49,15 +51,24 @@ class ViaggiaTrenoParserTest {
     }
 
     @Test
-    fun parsesNewsNewestFirstAndSkipsBlankTitles() {
+    fun parsesNewsNewestFirstDropsOldAndBlankAndDecodesText() {
+        val now = LocalDate.of(2026, 8, 10).atStartOfDay(ZoneId.of("Europe/Rome")).toInstant().toEpochMilli()
         val news = parseNews(
-            """[{"id":1,"titolo":"Vecchia","data":1000,"testo":"a"},
-                {"id":2,"titolo":"  ","data":3000,"testo":"b"},
-                {"id":3,"titolo":"Nuova","data":2000,"testo":"c"}]""",
+            """<ul id="accordionGenericInfomob">
+              <li><a href="#" class="headingNewsAccordion">VECCHIA</a><div class="textComponent">
+                <h4>01.01.2020</h4><div class="info-text"><p>x</p></div></div></li>
+              <li><a href="#" id="x" class="headingNewsAccordion inEvidenza">SCIOPERO</a>
+                <div class="textComponent"><h4>09.08.2026</h4>
+                <div class="info-text  inEvidenza"><p><b>Treni &amp; bus &#39;fermi&#39;</b></p></div></div></li>
+              <li><a href="#" class="headingNewsAccordion">  </a><div class="textComponent">
+                <h4>08.08.2026</h4><div class="info-text"><p>y</p></div></div></li>
+            </ul>""",
+            now,
         )
-        assertEquals(listOf("Nuova", "Vecchia"), news.map { it.title })
-        assertEquals(2000L, news.first().dateMillis)
-        assertTrue(parseNews("").isEmpty())
+        assertEquals(listOf("SCIOPERO"), news.map { it.title })
+        assertEquals("Treni & bus 'fermi'", news.single().text)
+        assertEquals(LocalDate.of(2026, 8, 9).atStartOfDay(ZoneId.of("Europe/Rome")).toInstant().toEpochMilli(), news.single().dateMillis)
+        assertTrue(parseNews("", now).isEmpty())
     }
 
     @Test

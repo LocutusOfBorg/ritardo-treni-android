@@ -40,6 +40,7 @@ import it.trenilive.data.StationCatalogue
 import it.trenilive.data.currentLocation
 import it.trenilive.data.hasLocationHardware
 import it.trenilive.data.hasLocationPermission
+import it.trenilive.data.lastKnownLocation
 import it.trenilive.domain.NearbyStation
 import it.trenilive.domain.Station
 import it.trenilive.domain.TrainRef
@@ -96,7 +97,7 @@ fun StationSearchScreen(
         scope.launch {
             locating = true
             nearbyMessage = null
-            val point = withTimeoutOrNull(LOCATION_TIMEOUT_MS) { currentLocation(context) }
+            val point = withTimeoutOrNull(LOCATION_TIMEOUT_MS) { currentLocation(context) } ?: lastKnownLocation(context)
             if (point == null) {
                 nearby = null
                 nearbyMessage = R.string.location_unavailable

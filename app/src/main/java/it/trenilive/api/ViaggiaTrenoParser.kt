@@ -18,6 +18,8 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.serialization.json.longOrNull
 
 private val json = Json { ignoreUnknownKeys = true }
@@ -98,17 +100,53 @@ private fun formatIsoDate(iso: String?): String {
     return "${parts[2]}/${parts[1]}/${parts[0].takeLast(2)}"
 }
 
-/** Parses the `news/0/{language}` JSON array of network notices, newest first. */
-fun parseNews(text: String): List<NewsItem> {
-    if (text.isBlank()) return emptyList()
-    return json.parseToJsonElement(text).jsonArray
-        .mapNotNull { element ->
-            val item = element.jsonObject
-            val title = item.str("titolo")?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
-            NewsItem(title = title, dateMillis = item.long("data"), text = item.str("testo")?.trim().orEmpty())
+private const val NEWS_MAX_AGE_MS = 30L * 24 * 60 * 60 * 1000
+
+private val NEWS_ITEM_START = Regex("<li\\b")
+private val NEWS_TITLE = Regex("headingNewsAccordion[^>]*>(.*?)</a>", RegexOption.DOT_MATCHES_ALL)
+private val NEWS_DATE = Regex("<h4>\\s*(\\d{1,2})\\.(\\d{1,2})\\.(\\d{4})\\s*</h4>")
+private val NEWS_BODY = Regex("info-text[^\"]*\"[^>]*>(.*?)</div>", RegexOption.DOT_MATCHES_ALL)
+private val HTML_TAG = Regex("<[^>]+>")
+private val HTML_ENTITY = Regex("&(#\\d+|amp|lt|gt|quot|nbsp);")
+
+/**
+ * Parses the `infomobilitaRSS/false` HTML fragment: one `<li>` per general traffic notice,
+ * with its title, a `dd.MM.yyyy` date and the body text. Newest first.
+ * Notices older than [NEWS_MAX_AGE_MS] are dropped, since the feed keeps old entries.
+ */
+fun parseNews(html: String, now: Long = System.currentTimeMillis()): List<NewsItem> {
+    if (html.isBlank()) return emptyList()
+    return html.split(NEWS_ITEM_START).drop(1)
+        .mapNotNull { chunk ->
+            val title = NEWS_TITLE.find(chunk)?.groupValues?.get(1)?.let(::plainText)?.takeIf { it.isNotEmpty() }
+                ?: return@mapNotNull null
+            val body = NEWS_BODY.find(chunk)?.groupValues?.get(1)?.let(::plainText).orEmpty()
+            NewsItem(title = title, dateMillis = newsDateMillis(chunk), text = body)
         }
+        .filter { (it.dateMillis ?: 0L) >= now - NEWS_MAX_AGE_MS }
         .sortedByDescending { it.dateMillis ?: 0L }
 }
+
+private fun newsDateMillis(chunk: String): Long? {
+    val match = NEWS_DATE.find(chunk) ?: return null
+    val (day, month, year) = match.groupValues.drop(1).map { it.toInt() }
+    return runCatching {
+        LocalDate.of(year, month, day).atStartOfDay(ROME_ZONE).toInstant().toEpochMilli()
+    }.getOrNull()
+}
+
+private fun plainText(html: String): String = HTML_ENTITY.replace(HTML_TAG.replace(html, " ")) { match ->
+    when (val code = match.groupValues[1]) {
+        "amp" -> "&"
+        "lt" -> "<"
+        "gt" -> ">"
+        "quot" -> "\""
+        "nbsp" -> " "
+        else -> code.drop(1).toInt().toChar().toString()
+    }
+}.split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
+
+private val ROME_ZONE = ZoneId.of("Europe/Rome")
 
 /** Parses the `partenze/{station}/{date}` or `arrivi/{station}/{date}` JSON array. */
 fun parseBoard(text: String, arrival: Boolean = false): List<BoardEntry> = json.parseToJsonElement(text).jsonArray

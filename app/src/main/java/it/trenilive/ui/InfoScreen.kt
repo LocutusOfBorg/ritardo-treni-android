@@ -15,8 +15,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -93,7 +95,7 @@ private fun StrikeCard(strike: StrikeNotice) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun InfoScreen(
     repo: TreniRepository,
@@ -107,8 +109,21 @@ fun InfoScreen(
     val appVersion = remember {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
     }
-    val news = rememberLoad { repo.news() }
-    val strikes = rememberLoad { repo.strikes() }
+    // One refresher per load: each clears its own busy flag when done, so the spinner waits for both.
+    val newsRefresher = rememberRefresher()
+    val strikesRefresher = rememberRefresher()
+    val news = rememberLoad(refresher = newsRefresher) { repo.news() }
+    val strikes = rememberLoad(refresher = strikesRefresher) { repo.strikes() }
+    val busy = newsRefresher.busy || strikesRefresher.busy
+    val pulled = newsRefresher.pulled || strikesRefresher.pulled
+    val refreshAll = {
+        newsRefresher.refresh()
+        strikesRefresher.refresh()
+    }
+    val pullAll = {
+        newsRefresher.pull()
+        strikesRefresher.pull()
+    }
     val notes = listOf(
         stringResource(R.string.note_trenitalia_title) to stringResource(R.string.note_trenitalia),
         stringResource(R.string.note_trenord_title) to stringResource(R.string.note_trenord),
@@ -116,8 +131,15 @@ fun InfoScreen(
         stringResource(R.string.note_source_title) to stringResource(R.string.note_source),
         stringResource(R.string.note_disclaimer_title) to stringResource(R.string.note_disclaimer),
     )
+    PullToRefreshBox(
+        isRefreshing = busy && pulled,
+        onRefresh = pullAll,
+        modifier = Modifier.fillMaxSize(),
+    ) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { ScreenHeader(stringResource(R.string.info_title)) }
+        item {
+            ScreenHeader(stringResource(R.string.info_title), onRefresh = refreshAll, refreshing = busy)
+        }
         item {
             Text(stringResource(R.string.buy_tickets_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
@@ -223,5 +245,6 @@ fun InfoScreen(
                 modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
             )
         }
+    }
     }
 }
