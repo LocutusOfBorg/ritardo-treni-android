@@ -3,6 +3,7 @@ package it.trenilive.ui
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.graphics.DashPathEffect
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.provider.Settings
@@ -237,6 +238,11 @@ private fun TrainMapContent(
         }
         status.lastStation?.let { last ->
             Text(
+                stringResource(R.string.train_title, status.number),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
                 if (status.arrived) {
                     stringResource(R.string.arrived_at_station, last, formatTime(status.lastDetectionMillis))
                 } else {
@@ -327,12 +333,14 @@ private fun RouteMap(
             val points = located.map { (_, p) -> OsmPoint(p.lat, p.lon) }
             val departedIndex = status.stops.indexOfLast { it.departureActualMillis != null }
             located.zipWithNext().forEachIndexed { leg, (from, to) ->
-                // Follows the rail track when known; otherwise the line joins the two stations directly.
-                val track = legs.getOrNull(leg) ?: listOf(from.second, to.second)
+                // Without a plausible rail track the leg is drawn as a dashed straight line between the stations.
+                val railTrack = legs.getOrNull(leg)
+                val track = railTrack ?: listOf(from.second, to.second)
                 val line = Polyline(map).apply {
                     setPoints(track.map { OsmPoint(it.lat, it.lon) })
                     outlinePaint.color = colorArgb(if (states[to.first].passed) PassedStopColor else UpcomingStopColor)
                     outlinePaint.strokeWidth = 12f
+                    if (railTrack == null) outlinePaint.pathEffect = DashPathEffect(floatArrayOf(24f, 18f), 0f)
                     // Only station markers should respond to taps; the route line has no info to show.
                     setOnClickListener { _, _, _ -> true }
                 }
@@ -429,7 +437,9 @@ private fun RouteMap(
                 appliedFocus[0] = focus
                 map.overlays.filterIsInstance<Marker>().firstOrNull { it.relatedObject == focus.index }?.let { marker ->
                     map.controller.animateTo(marker.position)
-                    marker.showInfoWindow()
+                    // Same action as tapping the dot: stations open the board, other stops get no bubble.
+                    val stop = status.stops[focus.index]
+                    stop.code?.let { code -> onOpenStation(Station(stop.station, code)) }
                 }
             }
             map.invalidate()

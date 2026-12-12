@@ -215,9 +215,6 @@ private fun MonitorCard(
                 )
                 return@Column
             }
-            formatDate(monitored.ref.departureMillis)?.let { date ->
-                Text(date, style = MaterialTheme.typography.bodySmall)
-            }
             if (status.cancelled) {
                 Text(
                     stringResource(R.string.train_cancelled),

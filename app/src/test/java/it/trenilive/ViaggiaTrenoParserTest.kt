@@ -59,14 +59,15 @@ class ViaggiaTrenoParserTest {
                 <h4>01.01.2020</h4><div class="info-text"><p>x</p></div></div></li>
               <li><a href="#" id="x" class="headingNewsAccordion inEvidenza">SCIOPERO</a>
                 <div class="textComponent"><h4>09.08.2026</h4>
-                <div class="info-text  inEvidenza"><p><b>Treni &amp; bus &#39;fermi&#39;</b></p></div></div></li>
-              <li><a href="#" class="headingNewsAccordion">  </a><div class="textComponent">
+                <div class="info-text  inEvidenza"><p><b>Treni &amp; bus &#39;fermi&#39;</b></p>
+                <p>Dettagli: <a href="https://example.org/news?a=1&amp;b=2">sito</a> e <a href="https://example.org/news?a=1&amp;b=2">sito</a></p></div></div></li>              <li><a href="#" class="headingNewsAccordion">  </a><div class="textComponent">
                 <h4>08.08.2026</h4><div class="info-text"><p>y</p></div></div></li>
             </ul>""",
             now,
         )
         assertEquals(listOf("SCIOPERO"), news.map { it.title })
-        assertEquals("Treni & bus 'fermi'", news.single().text)
+        assertEquals("Treni & bus 'fermi' Dettagli: sito e sito", news.single().text)
+        assertEquals(listOf("https://example.org/news?a=1&b=2"), news.single().links.map { it.url })
         assertEquals(LocalDate.of(2026, 8, 9).atStartOfDay(ZoneId.of("Europe/Rome")).toInstant().toEpochMilli(), news.single().dateMillis)
         assertTrue(parseNews("", now).isEmpty())
     }
@@ -157,6 +158,31 @@ class ViaggiaTrenoParserTest {
         val diverted = parseTrainStatus("""{"numeroTreno":1955,"subTitle":"Percorso deviato con fermate straordinarie","fermate":[]}""")
         assertTrue(cancelled.cancelled)
         assertTrue(!diverted.cancelled)
+    }
+
+    @Test
+    fun partialCancellationIsNotAWholeTrainCancel() {
+        val partial = parseTrainStatus(
+            """{"numeroTreno":22953,"subTitle":"Treno cancellato da BREIL SUR ROYA a VENTIMIGLIA. Arriva a BREIL SUR ROYA","fermate":[]}""",
+        )
+        assertTrue(!partial.cancelled)
+        assertEquals("Treno cancellato da BREIL SUR ROYA a VENTIMIGLIA. Arriva a BREIL SUR ROYA", partial.partialCancellation)
+    }
+
+    @Test
+    fun partialCancellationMarksStopsAfterTheCutAsSuppressed() {
+        val status = parseTrainStatus(
+            """
+            {"numeroTreno":22953,"subTitle":"Treno cancellato da BREIL SUR ROYA a VENTIMIGLIA. Arriva a BREIL SUR ROYA",
+             "fermate":[
+               {"stazione":"CUNEO","id":"S1","progressivo":0,"programmata":1,"tipoFermata":"P"},
+               {"stazione":"BREIL SUR ROYA","id":"S2","progressivo":1,"programmata":2,"tipoFermata":"F"},
+               {"stazione":"OLIVETTA SAN MICHELE","id":"S3","progressivo":2,"programmata":3,"tipoFermata":"F"},
+               {"stazione":"VENTIMIGLIA","id":"S4","progressivo":3,"programmata":4,"tipoFermata":"A"}
+             ],"fermateSoppresse":[]}
+            """.trimIndent(),
+        )
+        assertEquals(listOf(false, false, true, true), status.stops.map { it.suppressed })
     }
 
     @Test

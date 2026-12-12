@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import it.trenilive.R
 import it.trenilive.api.TreniRepository
+import it.trenilive.api.partialCancellationEnd
 import it.trenilive.domain.BoardEntry
 import it.trenilive.domain.ITALO_ORIGIN
 import it.trenilive.domain.Station
@@ -254,6 +255,9 @@ private fun DepartureCard(
     val estimatedMillis = scheduled?.let { it + (entry.delayMin ?: 0) * 60_000L }
     // A cancelled train never runs, so it is not "passed" and keeps the upcoming colour.
     val passed = !entry.cancelled && entry.done && estimatedMillis != null && estimatedMillis <= System.currentTimeMillis()
+    // A partially cancelled run does not arrive at the station where its cancelled section ends.
+    val suppressedHere = entry.arrival &&
+        entry.partialCancellation?.let { partialCancellationEnd(it) }?.equals(stationName, ignoreCase = true) == true
     Card(
         Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick),
         colors = CardDefaults.cardColors(
@@ -306,6 +310,9 @@ private fun DepartureCard(
                     stringResource(R.string.to_station, destination ?: "-"),
                     style = MaterialTheme.typography.bodySmall,
                 )
+                entry.partialCancellation?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
                 if (entry.platformExpected != null || entry.platformActual != null) {
                     Text(
                         stringResource(
@@ -321,6 +328,12 @@ private fun DepartureCard(
                 if (entry.cancelled) {
                     Text(
                         stringResource(R.string.train_cancelled),
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Bold,
+                    )
+                } else if (suppressedHere) {
+                    Text(
+                        stringResource(R.string.stop_cancelled),
                         color = MaterialTheme.colorScheme.error,
                         fontWeight = FontWeight.Bold,
                     )

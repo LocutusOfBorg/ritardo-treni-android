@@ -38,6 +38,8 @@ data class BoardEntry(
     val done: Boolean = false,
     /** True when ViaggiaTreno's `provvedimento` is 1, which matches "Treno cancellato" on the train status. */
     val cancelled: Boolean = false,
+    /** ViaggiaTreno's notice when only part of the run is cancelled, e.g. "Treno cancellato da A a B". */
+    val partialCancellation: String? = null,
     /** The train's own stop at this station, which gives the other side's times (arrival on Partenze, departure on Arrivi). */
     val stop: TrainStop? = null,
     /** Italo's route from the board ("Percorso"), used as the stop list when the train feed is empty. */
@@ -57,7 +59,9 @@ data class TrainRef(val number: String, val originCode: String, val departureMil
 data class RecentTrain(val ref: TrainRef)
 
 /** A network notice from ViaggiaTreno's "Trenitalia informa" feed. */
-data class NewsItem(val title: String, val dateMillis: Long?, val text: String)
+data class NewsItem(val title: String, val dateMillis: Long?, val text: String, val links: List<NewsLink> = emptyList())
+
+data class NewsLink(val label: String, val url: String)
 
 /** A rail strike from the Ministry of Infrastructure's calendar. [mode] and [unions] are shown as published (Italian). */
 data class StrikeNotice(
@@ -110,6 +114,8 @@ data class TrainStatus(
     val fullName: String? = null,
     /** True when ViaggiaTreno's `subTitle` says the run was cancelled ("Treno cancellato"). */
     val cancelled: Boolean = false,
+    /** ViaggiaTreno's notice when only part of the run is cancelled, e.g. "Treno cancellato da A a B". */
+    val partialCancellation: String? = null,
     /** Scheduled time at the station the status was read from (Italo board fallback only). */
     val scheduledMillis: Long? = null,
     val platform: String? = null,

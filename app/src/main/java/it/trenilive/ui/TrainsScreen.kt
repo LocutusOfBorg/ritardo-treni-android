@@ -226,6 +226,9 @@ private fun TrainStatusContent(status: TrainStatus, onOpenStation: (Station) -> 
                             fontWeight = FontWeight.Bold,
                         )
                     }
+                    status.partialCancellation?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                    }
                     OutlinedButton(onClick = onOpenMap) { Text(stringResource(R.string.open_map)) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         DelayChip(status.delayMin)

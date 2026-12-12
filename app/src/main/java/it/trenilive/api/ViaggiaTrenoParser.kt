@@ -3,6 +3,7 @@ package it.trenilive.api
 import it.trenilive.domain.BoardEntry
 import it.trenilive.domain.GeoPoint
 import it.trenilive.domain.NewsItem
+import it.trenilive.domain.NewsLink
 import it.trenilive.domain.Station
 import it.trenilive.domain.TrainSearchResult
 import it.trenilive.domain.TrainStatus
@@ -106,6 +107,7 @@ private val NEWS_ITEM_START = Regex("<li\\b")
 private val NEWS_TITLE = Regex("headingNewsAccordion[^>]*>(.*?)</a>", RegexOption.DOT_MATCHES_ALL)
 private val NEWS_DATE = Regex("<h4>\\s*(\\d{1,2})\\.(\\d{1,2})\\.(\\d{4})\\s*</h4>")
 private val NEWS_BODY = Regex("info-text[^\"]*\"[^>]*>(.*?)</div>", RegexOption.DOT_MATCHES_ALL)
+private val NEWS_LINK = Regex("<a\\s[^>]*?href=\"(https?://[^\"]+)\"[^>]*>(.*?)</a>", RegexOption.DOT_MATCHES_ALL)
 private val HTML_TAG = Regex("<[^>]+>")
 private val HTML_ENTITY = Regex("&(#\\d+|amp|lt|gt|quot|nbsp);")
 
@@ -120,12 +122,26 @@ fun parseNews(html: String, now: Long = System.currentTimeMillis()): List<NewsIt
         .mapNotNull { chunk ->
             val title = NEWS_TITLE.find(chunk)?.groupValues?.get(1)?.let(::plainText)?.takeIf { it.isNotEmpty() }
                 ?: return@mapNotNull null
-            val body = NEWS_BODY.find(chunk)?.groupValues?.get(1)?.let(::plainText).orEmpty()
-            NewsItem(title = title, dateMillis = newsDateMillis(chunk), text = body)
+            val rawBody = NEWS_BODY.find(chunk)?.groupValues?.get(1).orEmpty()
+            NewsItem(
+                title = title,
+                dateMillis = newsDateMillis(chunk),
+                text = plainText(rawBody),
+                links = newsLinks(rawBody),
+            )
         }
         .filter { (it.dateMillis ?: 0L) >= now - NEWS_MAX_AGE_MS }
         .sortedByDescending { it.dateMillis ?: 0L }
 }
+
+/** The http(s) links inside a notice body, without duplicates. Labels fall back to the URL when the anchor is empty. */
+private fun newsLinks(rawBody: String): List<NewsLink> = NEWS_LINK.findAll(rawBody)
+    .map { match ->
+        val url = match.groupValues[1].replace("&amp;", "&")
+        NewsLink(label = plainText(match.groupValues[2]).ifEmpty { url }, url = url)
+    }
+    .distinctBy { it.url }
+    .toList()
 
 private fun newsDateMillis(chunk: String): Long? {
     val match = NEWS_DATE.find(chunk) ?: return null
@@ -174,9 +190,44 @@ fun parseBoard(text: String, arrival: Boolean = false): List<BoardEntry> = json.
             platformExpected = if (arrival) o.str("binarioProgrammatoArrivoDescrizione") else o.str("binarioProgrammatoPartenzaDescrizione"),
             platformActual = if (arrival) o.str("binarioEffettivoArrivoDescrizione") else o.str("binarioEffettivoPartenzaDescrizione"),
             done = if (arrival) o.bool("arrivato") == true else o.bool("nonPartito") == false,
-            cancelled = o.int("provvedimento") == 1,
+            cancelled = isCancelled(o),
+            partialCancellation = partialCancellation(o),
         )
     }
+
+/**
+ * A train is cancelled when `provvedimento` is 1, or its subtitle says so for the whole run.
+ * A subtitle that names two stations ("Treno cancellato da A a B") is a partial cancellation and is not a whole-train cancel.
+ */
+private fun isCancelled(o: JsonObject): Boolean =
+    o.int("provvedimento") == 1 ||
+        (o.str("subTitle")?.contains("cancellat", ignoreCase = true) == true && partialCancellation(o) == null)
+
+private val PARTIAL_CANCELLATION = Regex("cancellat\\w* da .+ a .+", RegexOption.IGNORE_CASE)
+
+/** ViaggiaTreno's notice for a run cancelled between two stations, shown as written. */
+private fun partialCancellation(o: JsonObject): String? =
+    o.str("subTitle")?.trim()?.takeIf { PARTIAL_CANCELLATION.containsMatchIn(it) }
+
+private val PARTIAL_STATIONS = Regex("cancellat\\w* da (.+?) a (.+?)(?:\\.|$)", RegexOption.IGNORE_CASE)
+
+/** The station where a partially cancelled run stops running, e.g. VENTIMIGLIA for "da A a VENTIMIGLIA". */
+fun partialCancellationEnd(notice: String): String? =
+    PARTIAL_STATIONS.find(notice)?.groupValues?.get(2)?.trim()
+
+/** Marks the stops after the "da" station up to and including the "a" station as suppressed. */
+private fun markPartiallyCancelledStops(stops: List<TrainStop>, notice: String?): List<TrainStop> {
+    val match = notice?.let { PARTIAL_STATIONS.find(it) } ?: return stops
+    val from = match.groupValues[1].trim()
+    val to = match.groupValues[2].trim()
+    val fromIndex = stops.indexOfFirst { it.station.equals(from, ignoreCase = true) }
+    val toIndex = stops.indexOfFirst { it.station.equals(to, ignoreCase = true) }
+    if (fromIndex < 0 || toIndex <= fromIndex) return stops
+    return stops.mapIndexed { i, stop ->
+        if (i in (fromIndex + 1)..toIndex) stop.copy(suppressed = true) else stop
+    }
+}
+
 
 /** Parses the `andamentoTreno/{origin}/{number}/{millis}` JSON object. */
 fun parseTrainStatus(text: String): TrainStatus {
@@ -196,8 +247,12 @@ fun parseTrainStatus(text: String): TrainStatus {
         arrived = o.bool("arrivato") ?: false,
         notDeparted = o.bool("nonPartito") == true,
         fullName = o.str("compNumeroTreno")?.trim()?.takeIf { it.isNotEmpty() },
-        stops = (regular + suppressed).sortedBy { it.first }.map { it.second },
-        cancelled = o.str("subTitle")?.contains("cancellat", ignoreCase = true) == true,
+        stops = markPartiallyCancelledStops(
+            (regular + suppressed).sortedBy { it.first }.map { it.second },
+            partialCancellation(o),
+        ),
+        cancelled = isCancelled(o),
+        partialCancellation = partialCancellation(o),
     )
 }
 

@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import it.trenilive.R
 import it.trenilive.api.TreniRepository
@@ -64,6 +65,19 @@ private fun NewsCard(item: NewsItem) {
             if (expanded && item.text.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
                 Text(item.text, style = MaterialTheme.typography.bodyMedium)
+            }
+            if (expanded) {
+                val uriHandler = LocalUriHandler.current
+                item.links.forEach { link ->
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        link.label,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        textDecoration = TextDecoration.Underline,
+                        modifier = Modifier.clickable { uriHandler.openUri(link.url) },
+                    )
+                }
             }
         }
     }

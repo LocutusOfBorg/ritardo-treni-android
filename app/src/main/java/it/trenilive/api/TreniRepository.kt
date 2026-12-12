@@ -11,13 +11,16 @@ import it.trenilive.domain.TrainRef
 import it.trenilive.domain.TrainSearchResult
 import it.trenilive.domain.TrainStatus
 import it.trenilive.domain.TrainStop
+import it.trenilive.domain.distanceKm
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import java.util.Date
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.abs
 
 /**
  * Single entry point for the screens. ViaggiaTreno is the primary source for all operators.
@@ -53,7 +56,17 @@ class TreniRepository(
             val entries = withItaloActuals(italoStation, if (arrival) board.arrivals else board.departures)
             return entries.also { rememberItaloBoard(station.name, it) }
         }
-        val base = viaggiaTreno.board(station.code, arrival)
+        val base = coroutineScope {
+            // ViaggiaTreno's board covers only the next hour or so, so later windows are added.
+            val windows = listOf(0L, 2L, 4L).map { hours ->
+                async {
+                    val at = Date(System.currentTimeMillis() + hours * 3_600_000L)
+                    if (hours == 0L) viaggiaTreno.board(station.code, arrival, at)
+                    else runCatching { viaggiaTreno.board(station.code, arrival, at) }.getOrDefault(emptyList())
+                }
+            }
+            windows.awaitAll().flatten().distinctBy { it.trainNumber to it.scheduledMillis }
+        }
         val italoStation = runCatching { italo.findStation(station.name) }.getOrNull()
             ?: return withViaggiaTrenoStops(station, base)
         val italoEntries = runCatching {
@@ -221,8 +234,23 @@ class TreniRepository(
             italo.trainStatus(ref.number) ?: italoBoardStatus(ref.number)?.let { completeItalo(it) }
                 ?: error("treno Italo non trovato")
         } else {
-            viaggiaTreno.trainStatus(ref.originCode, ref.number, ref.departureMillis)
+            try {
+                viaggiaTreno.trainStatus(ref.originCode, ref.number, ref.departureMillis)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // A saved favourite keeps its old day; when that run has ended, follow the run closest to now.
+                currentRun(ref) ?: throw e
+            }
         }
+
+    private suspend fun currentRun(ref: TrainRef): TrainStatus? {
+        val now = System.currentTimeMillis()
+        val run = viaggiaTreno.searchTrain(ref.number)
+            .filter { it.originCode == ref.originCode }
+            .minByOrNull { abs(it.departureDateMillis - now) } ?: return null
+        return viaggiaTreno.trainStatus(run.originCode, ref.number, run.departureDateMillis)
+    }
 
     /** Coordinates for each stop, in route order. An entry is null when the station has no known position. */
     suspend fun stopLocations(stops: List<TrainStop>): List<GeoPoint?> = coroutineScope {
@@ -251,8 +279,12 @@ class TreniRepository(
             // A network failure is not cached, so the next refresh tries again.
             return null
         }
-        railLegs[key] = track.orEmpty()
-        return track
+        // The router can detour many kilometres around a nearby stop; such a track would draw the wrong stretch of line.
+        val plausible = track?.takeIf { path ->
+            path.zipWithNext().sumOf { (a, b) -> distanceKm(a, b) } <= MAX_RAIL_DETOUR * distanceKm(from, to) + MAX_RAIL_EXTRA_KM
+        }
+        railLegs[key] = plausible.orEmpty()
+        return plausible
     }
 
     /** Position from the operator's API; when it has none, the railway station is looked up by name. */
@@ -283,6 +315,10 @@ class TreniRepository(
 
         /** Keeps the map from opening a burst of routing requests at once. */
         const val RAIL_PARALLEL_REQUESTS = 4
+
+        /** A routed track longer than this multiple of the straight distance (plus the extra km) is a detour. */
+        const val MAX_RAIL_DETOUR = 2.0
+        const val MAX_RAIL_EXTRA_KM = 1.0
 
         /** Italo trains scheduled from 3 hours ago to 30 minutes ahead are looked up for their actual station times. */
         const val ACTUAL_LOOKAHEAD_MS = 30 * 60_000L

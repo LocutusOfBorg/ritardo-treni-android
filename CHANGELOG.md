@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- Trains cancelled only between two stations show a notice on the train page and the station board. The stops in the cancelled section are marked as cancelled, and the trains stay visible when "Nascondi cancellati" is on.
+- Station board shows trains for the next five hours, not only the next hour.
+
+## 0.39 (versionCode 39)
+
+- Map: approximate legs without a rail track are drawn as dashed straight lines.
+- Station board and train page now agree on cancelled trains, and "Nascondi cancellati" hides them.
+
+## 0.38 (versionCode 38)
+
+- Info: news links are clickable and open the full article online.
+- Monitor: favourite trains no longer show the date; when the saved run has ended, the app follows the run closest to now.
+- Map: the train number is shown above "Ultimo rilevamento".
+- Map: tapping a station in the stop list opens its departure/arrival board, like tapping the dot.
+- Map: rail detours that are much longer than the straight line are ignored, so the line colours follow the stops.
+
 ## 0.37 (versionCode 37)
 
 - Info: official sources and a disclaimer that the app is not a government entity.
