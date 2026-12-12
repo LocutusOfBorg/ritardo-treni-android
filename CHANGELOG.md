@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.40 (versionCode 40)
 
 - Trains cancelled only between two stations show a notice on the train page and the station board. The stops in the cancelled section are marked as cancelled, and the trains stay visible when "Nascondi cancellati" is on.
 - Station board shows trains for the next five hours, not only the next hour.
