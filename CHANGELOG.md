@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Map: the route is framed once, so the live position dot no longer resets the zoom and pan.
+
 ## 0.40 (versionCode 40)
 
 - Trains cancelled only between two stations show a notice on the train page and the station board. The stops in the cancelled section are marked as cancelled, and the trains stay visible when "Nascondi cancellati" is on.

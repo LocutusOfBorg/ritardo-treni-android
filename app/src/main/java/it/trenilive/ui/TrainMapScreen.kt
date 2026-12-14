@@ -318,6 +318,7 @@ private fun RouteMap(
     onOpenStation: (Station) -> Unit,
 ) {
     val appliedFocus = remember { arrayOfNulls<MapFocus>(1) }
+    val fitted = remember { booleanArrayOf(false) }
     AndroidView(
         modifier = Modifier.fillMaxWidth().height(320.dp).clip(RoundedCornerShape(12.dp)),
         factory = { context ->
@@ -426,11 +427,15 @@ private fun RouteMap(
                     },
                 )
             }
-            if (points.size == 1) {
-                map.controller.setZoom(13.0)
-                map.controller.setCenter(points.first())
-            } else if (points.size > 1) {
-                map.post { map.zoomToBoundingBox(BoundingBox.fromGeoPoints(points), false, 80) }
+            // Frames the route once; later updates (such as the live position dot) must keep the user's zoom and pan.
+            if (!fitted[0]) {
+                fitted[0] = true
+                if (points.size == 1) {
+                    map.controller.setZoom(13.0)
+                    map.controller.setCenter(points.first())
+                } else if (points.size > 1) {
+                    map.post { map.zoomToBoundingBox(BoundingBox.fromGeoPoints(points), false, 80) }
+                }
             }
             // Applies a station tapped in the list once; later recompositions must not reopen its bubble.
             if (focus != null && focus != appliedFocus[0]) {
