@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Map: the route is framed once, so the live position dot no longer resets the zoom and pan.
+- Map: the route is framed once, so the live position dot no longer resets the zoom and pan. The locate button recentres the map on the live dot.
 
 ## 0.40 (versionCode 40)
 

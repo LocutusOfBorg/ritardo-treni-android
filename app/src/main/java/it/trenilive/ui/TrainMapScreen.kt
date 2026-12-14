@@ -197,6 +197,12 @@ private fun TrainMapContent(
     val lastIndex = status.lastDetectedIndex()
     val located = locations.mapIndexedNotNull { index, point -> point?.let { index to it } }
     var focus by remember { mutableStateOf<MapFocus?>(null) }
+    // Each tap on the locate button is a new request, so the map recentres once per tap.
+    var locateNonce by remember { mutableStateOf(0L) }
+    val locate: () -> Unit = {
+        locateNonce++
+        onLocate()
+    }
     val scroll = rememberScrollState()
     // A station tapped in the list brings the map back into view.
     LaunchedEffect(focus) {
@@ -211,9 +217,9 @@ private fun TrainMapContent(
             Text(stringResource(R.string.map_no_positions), style = MaterialTheme.typography.bodyMedium)
         } else {
             Box {
-                RouteMap(status, located, states, lastIndex, focus, legs, detections, me, onOpenStation)
+                RouteMap(status, located, states, lastIndex, focus, legs, detections, me, locateNonce, onOpenStation)
                 if (hasLocationHardware(LocalContext.current)) IconButton(
-                    onClick = onLocate,
+                    onClick = locate,
                     modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(40.dp)
                         .background(MaterialTheme.colorScheme.surface, CircleShape),
                 ) {
@@ -315,10 +321,13 @@ private fun RouteMap(
     legs: List<List<GeoPoint>?>,
     detections: List<DetectedStation>,
     me: GeoPoint?,
+    locateNonce: Long,
     onOpenStation: (Station) -> Unit,
 ) {
     val appliedFocus = remember { arrayOfNulls<MapFocus>(1) }
     val fitted = remember { booleanArrayOf(false) }
+    val appliedLocate = remember { longArrayOf(0L) }
+    val recentreWhenFixed = remember { booleanArrayOf(false) }
     AndroidView(
         modifier = Modifier.fillMaxWidth().height(320.dp).clip(RoundedCornerShape(12.dp)),
         factory = { context ->
@@ -446,6 +455,15 @@ private fun RouteMap(
                     val stop = status.stops[focus.index]
                     stop.code?.let { code -> onOpenStation(Station(stop.station, code)) }
                 }
+            }
+            // A locate tap centres on the live dot; if the first fix has not arrived yet, centring waits for it.
+            if (locateNonce != appliedLocate[0]) {
+                appliedLocate[0] = locateNonce
+                recentreWhenFixed[0] = true
+            }
+            if (recentreWhenFixed[0] && me != null) {
+                recentreWhenFixed[0] = false
+                map.controller.animateTo(OsmPoint(me.lat, me.lon))
             }
             map.invalidate()
         },
