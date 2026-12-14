@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -35,11 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.trenilive.R
 import it.trenilive.api.TreniRepository
-import it.trenilive.domain.Station
-import it.trenilive.domain.StationEta
 import it.trenilive.domain.TrainRef
 import it.trenilive.domain.TrainStatus
-import it.trenilive.domain.etaAt
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 
@@ -51,13 +47,11 @@ private data class Monitored(val ref: TrainRef, val status: Result<TrainStatus>)
 fun MonitorScreen(
     repo: TreniRepository,
     trains: List<TrainRef>,
-    stations: List<Station>,
     tracked: List<TrainRef>,
     onTrackChange: (TrainRef, Boolean) -> Unit,
     onRemoveTrain: (TrainRef) -> Unit,
     onOpenTrain: (TrainRef) -> Unit,
 ) {
-    var target by remember { mutableStateOf<Station?>(null) }
     var onlyDelayed by remember { mutableStateOf(false) }
     val refresher = rememberRefresher()
     AutoRefresh { refresher.refresh() }
@@ -82,8 +76,6 @@ fun MonitorScreen(
             trains.map { ref -> async { Monitored(ref, runCatching { repo.trainStatus(ref) }) } }.map { it.await() }
         }
     }
-    // A target that was un-favourited must not keep filtering the list.
-    val chosen = target?.takeIf { stations.contains(it) }
 
     PullToRefreshBox(
         isRefreshing = refresher.busy && refresher.pulled && loaded !is Load.Loading,
@@ -116,51 +108,17 @@ fun MonitorScreen(
                 label = { Text(stringResource(R.string.monitor_only_delayed)) },
             )
         }
-        if (stations.isEmpty()) {
-            Text(
-                stringResource(R.string.monitor_no_station),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-        } else {
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(vertical = 8.dp),
-            ) {
-                items(stations) { s ->
-                    FilterChip(
-                        selected = s == chosen,
-                        onClick = { target = if (s == chosen) null else s },
-                        label = { Text(s.name) },
-                    )
-                }
-            }
-        }
-
         when (val l = loaded) {
             Load.Loading -> CenteredProgress()
             is Load.Failed -> ErrorText(l.message)
             is Load.Ok -> {
                 val rows = l.value
-                    .map { m -> m to m.status.getOrNull()?.let { s -> chosen?.let { s.etaAt(it) } } }
-                    .filter { (m, eta) ->
-                        !onlyDelayed || (eta?.delayMin ?: m.status.getOrNull()?.delayMin ?: 0) > 0
-                    }
-                    .sortedWith(
-                        if (chosen != null) {
-                            compareBy<Pair<Monitored, StationEta?>> { it.second?.expectedMillis ?: Long.MAX_VALUE }
-                        } else {
-                            compareByDescending<Pair<Monitored, StationEta?>> {
-                                it.first.status.getOrNull()?.delayMin ?: Int.MIN_VALUE
-                            }
-                        },
-                    )
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(rows) { (monitored, eta) ->
+                    .filter { m -> !onlyDelayed || (m.status.getOrNull()?.delayMin ?: 0) > 0 }
+                    .sortedByDescending { it.status.getOrNull()?.delayMin ?: Int.MIN_VALUE }
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                    items(rows) { monitored ->
                         MonitorCard(
                             monitored,
-                            chosen,
-                            eta,
                             onClick = { onOpenTrain(monitored.ref) },
                             onLongClick = { pendingRemove = monitored },
                             onRemove = { onRemoveTrain(monitored.ref) },
@@ -179,8 +137,6 @@ fun MonitorScreen(
 @Composable
 private fun MonitorCard(
     monitored: Monitored,
-    target: Station?,
-    eta: StationEta?,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onRemove: () -> Unit,
@@ -207,6 +163,13 @@ private fun MonitorCard(
                 TrackButton(tracked = isTracked, onClick = onToggleTrack)
                 StarButton(on = true, onClick = onRemove)
             }
+            formatDate(monitored.ref.departureMillis)?.let { day ->
+                Text(
+                    day,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (status == null) {
                 Text(
                     stringResource(R.string.monitor_failed, monitored.ref.number),
@@ -227,17 +190,6 @@ private fun MonitorCard(
                 Text(
                     stringResource(R.string.monitor_last, last),
                     style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            if (target != null) {
-                Text(
-                    when {
-                        eta == null -> stringResource(R.string.monitor_not_on_route, target.name)
-                        eta.passed -> stringResource(R.string.monitor_arrived_at, target.name)
-                        else -> stringResource(R.string.monitor_expected, target.name, formatTime(eta.expectedMillis))
-                    },
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(top = 4.dp),
                 )
             }
         }

@@ -264,7 +264,6 @@ fun TreniLiveApp(
                     Tab.MONITOR -> MonitorScreen(
                         repo,
                         trains = favouriteTrains.toList(),
-                        stations = favouriteStations.toList(),
                         tracked = trackedTrains.toList(),
                         onTrackChange = ::setTrainTracked,
                         onRemoveTrain = ::toggleFavouriteTrain,

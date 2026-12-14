@@ -20,7 +20,6 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import java.util.Date
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.abs
 
 /**
  * Single entry point for the screens. ViaggiaTreno is the primary source for all operators.
@@ -234,23 +233,8 @@ class TreniRepository(
             italo.trainStatus(ref.number) ?: italoBoardStatus(ref.number)?.let { completeItalo(it) }
                 ?: error("treno Italo non trovato")
         } else {
-            try {
-                viaggiaTreno.trainStatus(ref.originCode, ref.number, ref.departureMillis)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                // A saved favourite keeps its old day; when that run has ended, follow the run closest to now.
-                currentRun(ref) ?: throw e
-            }
+            viaggiaTreno.trainStatus(ref.originCode, ref.number, ref.departureMillis)
         }
-
-    private suspend fun currentRun(ref: TrainRef): TrainStatus? {
-        val now = System.currentTimeMillis()
-        val run = viaggiaTreno.searchTrain(ref.number)
-            .filter { it.originCode == ref.originCode }
-            .minByOrNull { abs(it.departureDateMillis - now) } ?: return null
-        return viaggiaTreno.trainStatus(run.originCode, ref.number, run.departureDateMillis)
-    }
 
     /** Coordinates for each stop, in route order. An entry is null when the station has no known position. */
     suspend fun stopLocations(stops: List<TrainStop>): List<GeoPoint?> = coroutineScope {

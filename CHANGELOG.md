@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Map: the route is framed once, so the live position dot no longer resets the zoom and pan. The locate button recentres the map on the live dot.
+- Monitor: stations are removed from the view, and each favourite shows its departure day.
+- Favourites always show their own saved day. A favourite whose run is no longer available shows an error instead of another day's live data.
 
 ## 0.40 (versionCode 40)
 
