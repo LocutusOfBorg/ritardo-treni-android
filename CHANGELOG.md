@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.42 (versionCode 42)
+
+- Android 15 edge-to-edge: the theme now uses Material 3 instead of the deprecated framework theme, so the app no longer relies on deprecated window colour APIs.
+
 ## 0.41 (versionCode 41)
 
 - Map: the route is framed once, so the live position dot no longer resets the zoom and pan. The locate button recentres the map on the live dot.
