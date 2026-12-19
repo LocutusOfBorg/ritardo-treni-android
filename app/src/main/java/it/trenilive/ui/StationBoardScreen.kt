@@ -125,7 +125,7 @@ fun StationBoardScreen(
                     val shown = b.value.filter {
                         (typeFilter == null || trainTypeOf(it.category, it.operator) == typeFilter) &&
                             !(hideCancelled && it.cancelled) &&
-                            !(hidePassed && it.done)
+                            !(hidePassed && hasPassedAtBoardStation(it))
                     }
                     TypeFilterRow(
                         selected = typeFilter,
@@ -170,6 +170,12 @@ private fun refOf(entry: BoardEntry): TrainRef? {
         origin == ITALO_ORIGIN -> TrainRef(entry.trainNumber, origin, 0L)
         else -> entry.departureDateMillis?.let { TrainRef(entry.trainNumber, origin, it) }
     }
+}
+
+internal fun hasPassedAtBoardStation(entry: BoardEntry): Boolean {
+    if (entry.cancelled) return false
+    if (entry.arrival) return entry.done
+    return entry.stop?.departureActualMillis != null
 }
 
 @Composable
@@ -252,20 +258,14 @@ private fun DepartureCard(
     onLongClick: () -> Unit,
 ) {
     val scheduled = entry.scheduledMillis
-    val estimatedMillis = scheduled?.let { it + (entry.delayMin ?: 0) * 60_000L }
-    // A cancelled train never runs, so it is not "passed" and keeps the upcoming colour.
-    val passed = !entry.cancelled && entry.done && estimatedMillis != null && estimatedMillis <= System.currentTimeMillis()
     // A partially cancelled run does not arrive at the station where its cancelled section ends.
     val suppressedHere = entry.arrival &&
         entry.partialCancellation?.let { partialCancellationEnd(it) }?.equals(stationName, ignoreCase = true) == true
     Card(
         Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick),
         colors = CardDefaults.cardColors(
-            containerColor = if (passed) {
-                MaterialTheme.colorScheme.surfaceVariant
-            } else {
-                MaterialTheme.colorScheme.primaryContainer
-            },
+            containerColor = if (hasPassedAtBoardStation(entry)) PassedStopColor else UpcomingStopColor,
+            contentColor = Color.Black,
         ),
     ) {
         Row(
@@ -277,16 +277,15 @@ private fun DepartureCard(
                 Text(formatTime(entry.scheduledMillis), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 if (!entry.cancelled) {
                     val delayMillis = (entry.delayMin ?: 0) * 60_000L
-                    val ownActual = if (passed) estimatedMillis else null
                     val stop = entry.stop
                     // The row shows its own side from the board; the other side comes from the train's stop here.
                     val departure = if (entry.arrival) {
                         StationTimes(stop?.departureScheduledMillis, stop?.departureActualMillis, delayMillis)
                     } else {
-                        StationTimes(scheduled, ownActual, delayMillis)
+                        StationTimes(scheduled, stop?.departureActualMillis, delayMillis)
                     }
                     val arrival = if (entry.arrival) {
-                        StationTimes(scheduled, ownActual, delayMillis)
+                        StationTimes(scheduled, stop?.arrivalActualMillis, delayMillis)
                     } else {
                         StationTimes(stop?.arrivalScheduledMillis, stop?.arrivalActualMillis, delayMillis)
                     }
@@ -311,7 +310,7 @@ private fun DepartureCard(
                     style = MaterialTheme.typography.bodySmall,
                 )
                 entry.partialCancellation?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = Color(0xFF8A0000))
                 }
                 if (entry.platformExpected != null || entry.platformActual != null) {
                     Text(
@@ -328,19 +327,23 @@ private fun DepartureCard(
                 if (entry.cancelled) {
                     Text(
                         stringResource(R.string.train_cancelled),
-                        color = MaterialTheme.colorScheme.error,
+                        color = Color(0xFF8A0000),
                         fontWeight = FontWeight.Bold,
                     )
                 } else if (suppressedHere) {
                     Text(
                         stringResource(R.string.stop_cancelled),
-                        color = MaterialTheme.colorScheme.error,
+                        color = Color(0xFF8A0000),
                         fontWeight = FontWeight.Bold,
                     )
                 } else {
-                    DelayChip(entry.delayMin, arrived = entry.arrival && entry.done)
+                    DelayChip(
+                        entry.delayMin,
+                        arrived = entry.arrival && entry.done,
+                        contentColor = if (entry.delayMin == null || entry.delayMin in 1..14) Color.Black else Color.White,
+                    )
                 }
-                StarButton(on = monitored, onClick = onToggleMonitor)
+                StarButton(on = monitored, onClick = onToggleMonitor, tint = Color.Black)
             }
         }
     }

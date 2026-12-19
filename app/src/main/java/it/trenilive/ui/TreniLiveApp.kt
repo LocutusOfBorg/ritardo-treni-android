@@ -102,6 +102,19 @@ fun TreniLiveApp(
         if (!added && trackedTrains.contains(ref)) setTrackedTrains(trackedTrains - ref)
     }
 
+    /** Moves a favourite to another run of the same train, keeping its place. If that run is already a favourite, [old] is just removed. */
+    fun replaceFavouriteTrain(old: TrainRef, new: TrainRef) {
+        val index = favouriteTrains.indexOf(old)
+        if (index < 0) return
+        if (favouriteTrains.contains(new)) {
+            toggleFavouriteTrain(old)
+            return
+        }
+        favouriteTrains[index] = new
+        prefs.saveFavouriteTrains(favouriteTrains.toList())
+        if (trackedTrains.contains(old)) setTrackedTrains(trackedTrains.map { if (it == old) new else it })
+    }
+
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val ref = pendingTrack
         pendingTrack = null
@@ -267,6 +280,7 @@ fun TreniLiveApp(
                         tracked = trackedTrains.toList(),
                         onTrackChange = ::setTrainTracked,
                         onRemoveTrain = ::toggleFavouriteTrain,
+                        onReplaceTrain = ::replaceFavouriteTrain,
                         onOpenTrain = { open(Detail.Train(it)) },
                     )
                     Tab.INFO -> InfoScreen(

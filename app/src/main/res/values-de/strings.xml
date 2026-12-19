@@ -108,6 +108,7 @@
     <string name="monitor_arrived_at">Bereits an %1$s vorbei</string>
     <string name="monitor_not_on_route">Hält nicht in %1$s</string>
     <string name="monitor_failed">Zug %1$s konnte nicht geladen werden</string>
+    <string name="monitor_use_today">Heutigen Zug verwenden</string>
     <string name="type_all">Alle</string>
     <string name="type_regional">Regional</string>
     <string name="type_intercity">Intercity</string>

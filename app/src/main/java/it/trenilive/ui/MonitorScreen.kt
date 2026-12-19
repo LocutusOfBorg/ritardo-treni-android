@@ -10,11 +10,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,9 +41,21 @@ import it.trenilive.domain.TrainRef
 import it.trenilive.domain.TrainStatus
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import java.util.Calendar
+import java.util.TimeZone
 
 /** One favourite train: its live status, or the error that prevented loading it. */
 private data class Monitored(val ref: TrainRef, val status: Result<TrainStatus>)
+
+/** [departureMillis] moved to today's date in Rome, keeping its time of day. Unchanged when it is already today. */
+internal fun departureOnToday(departureMillis: Long, now: Long = System.currentTimeMillis()): Long {
+    val zone = TimeZone.getTimeZone("Europe/Rome")
+    val today = Calendar.getInstance(zone).apply { timeInMillis = now }
+    return Calendar.getInstance(zone).apply {
+        timeInMillis = departureMillis
+        set(today.get(Calendar.YEAR), today.get(Calendar.MONTH), today.get(Calendar.DAY_OF_MONTH))
+    }.timeInMillis
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,6 +65,7 @@ fun MonitorScreen(
     tracked: List<TrainRef>,
     onTrackChange: (TrainRef, Boolean) -> Unit,
     onRemoveTrain: (TrainRef) -> Unit,
+    onReplaceTrain: (TrainRef, TrainRef) -> Unit,
     onOpenTrain: (TrainRef) -> Unit,
 ) {
     var onlyDelayed by remember { mutableStateOf(false) }
@@ -117,6 +133,8 @@ fun MonitorScreen(
                     .sortedByDescending { it.status.getOrNull()?.delayMin ?: Int.MIN_VALUE }
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                     items(rows) { monitored ->
+                        val ref = monitored.ref
+                        val useToday = ref.departureMillis > 0 && departureOnToday(ref.departureMillis) != ref.departureMillis
                         MonitorCard(
                             monitored,
                             onClick = { onOpenTrain(monitored.ref) },
@@ -124,6 +142,9 @@ fun MonitorScreen(
                             onRemove = { onRemoveTrain(monitored.ref) },
                             isTracked = monitored.ref in tracked,
                             onToggleTrack = { onTrackChange(monitored.ref, monitored.ref !in tracked) },
+                            onUseToday = if (useToday) {
+                                { onReplaceTrain(ref, ref.copy(departureMillis = departureOnToday(ref.departureMillis))) }
+                            } else null,
                         )
                     }
                 }
@@ -142,6 +163,7 @@ private fun MonitorCard(
     onRemove: () -> Unit,
     isTracked: Boolean,
     onToggleTrack: () -> Unit,
+    onUseToday: (() -> Unit)?,
 ) {
     val status = monitored.status.getOrNull()
     Card(
@@ -160,6 +182,15 @@ private fun MonitorCard(
                     style = MaterialTheme.typography.titleMedium,
                 )
                 DelayChip(status?.delayMin, arrived = status?.arrived == true)
+                if (onUseToday != null) {
+                    IconButton(onClick = onUseToday) {
+                        Icon(
+                            Icons.Default.Refresh,
+                            contentDescription = stringResource(R.string.monitor_use_today),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 TrackButton(tracked = isTracked, onClick = onToggleTrack)
                 StarButton(on = true, onClick = onRemove)
             }

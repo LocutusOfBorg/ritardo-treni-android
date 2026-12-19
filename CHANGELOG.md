@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.45 (versionCode 45)
+
+- Station board cards now use the same green and orange as the train route and map, with readable text.
+- Station boards no longer present estimated times as actual arrivals or departures, or treat an Italo timetable estimate as a confirmed departure.
+
+## 0.44 (versionCode 44)
+
+- Station board: "Hide departed" now checks whether a train departed the displayed station, not just its origin.
+
+## 0.43 (versionCode 43)
+
+- Monitor: favourites from past days get a refresh button that moves them to today's date, keeping the departure time.
+
 ## 0.42 (versionCode 42)
 
 - Android 15 edge-to-edge: the theme now uses Material 3 instead of the deprecated framework theme, so the app no longer relies on deprecated window colour APIs.

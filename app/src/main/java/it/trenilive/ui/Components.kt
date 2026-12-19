@@ -301,7 +301,7 @@ fun StopDetails(stop: TrainStop, notDeparted: Boolean = false, delayMin: Int? = 
 }
 
 @Composable
-fun DelayChip(delayMin: Int?, arrived: Boolean = false, modifier: Modifier = Modifier) {
+fun DelayChip(delayMin: Int?, arrived: Boolean = false, modifier: Modifier = Modifier, contentColor: Color = Color.White) {
     val delay = when {
         arrived && delayMin != null && delayMin < 0 -> stringResource(R.string.delay_early, delayMin)
         else -> delayText(delayMin)
@@ -313,7 +313,7 @@ fun DelayChip(delayMin: Int?, arrived: Boolean = false, modifier: Modifier = Mod
     ) {
         Text(
             text = if (arrived) stringResource(R.string.arrived_with_delay, stringResource(R.string.arrived), delay) else delay,
-            color = Color.White,
+            color = contentColor,
             fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.labelLarge,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -334,12 +334,12 @@ fun TrackButton(tracked: Boolean, onClick: () -> Unit) {
 
 /** The one star used for favourites everywhere: yellow when on, grey outline when off. */
 @Composable
-fun StarButton(on: Boolean, onClick: () -> Unit) {
+fun StarButton(on: Boolean, onClick: () -> Unit, tint: Color? = null) {
     IconButton(onClick = onClick) {
         Text(
             if (on) "★" else "☆",
             fontSize = 24.sp,
-            color = if (on) Color(0xFFFFB300) else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = tint ?: if (on) Color(0xFFFFB300) else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
