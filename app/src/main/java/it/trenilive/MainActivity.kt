@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowInsetsController
 import it.trenilive.data.withAppLanguage
 import it.trenilive.domain.TrainRef
 import it.trenilive.service.TrackingService
@@ -16,6 +17,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -33,9 +35,20 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            enableEdgeToEdge()
+        }
         if (savedInstanceState == null) openTrain = trainFrom(intent)
         setContent {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                val dark = isSystemInDarkTheme()
+                SideEffect {
+                    val lightBars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                        WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                    checkNotNull(window.insetsController)
+                        .setSystemBarsAppearance(if (dark) 0 else lightBars, lightBars)
+                }
+            }
             TreniLiveTheme {
                 TreniLiveApp(openTrain = openTrain, onTrainOpened = { openTrain = null })
             }

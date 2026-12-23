@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Avoid deprecated system-bar setters on Android 15 and later while retaining edge-to-edge support on older versions.
+
 ## 0.47 (versionCode 47)
 
 - Consume the scaffold's system insets in screen content to prevent duplicate inset padding.
