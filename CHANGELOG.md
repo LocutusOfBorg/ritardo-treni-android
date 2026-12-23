@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.47 (versionCode 47)
+
+- Consume the scaffold's system insets in screen content to prevent duplicate inset padding.
+
 ## 0.46 (versionCode 46)
 
 - Updated the official strike calendar link and in-app rail strike list for the ministry's new website.
