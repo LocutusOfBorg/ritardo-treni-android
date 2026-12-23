@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.46 (versionCode 46)
+
+- Updated the official strike calendar link and in-app rail strike list for the ministry's new website.
+
 ## 0.45 (versionCode 45)
 
 - Station board cards now use the same green and orange as the train route and map, with readable text.

@@ -48,7 +48,7 @@ private val LANGUAGES = listOf(
     "de" to "Deutsch",
 )
 
-private const val STRIKE_CALENDAR_URL = "https://scioperi.mit.gov.it/mit2/public/scioperi"
+private const val STRIKE_CALENDAR_URL = "https://scioperi.mit.gov.it/scioperi"
 private const val VIAGGIATRENO_URL = "http://www.viaggiatreno.it"
 private const val ITALO_IN_VIAGGIO_URL = "https://italoinviaggio.italotreno.com"
 private val STRIKE_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy")
