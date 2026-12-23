@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.48 (versionCode 48)
 
 - Avoid deprecated system-bar setters on Android 15 and later while retaining edge-to-edge support on older versions.
 
