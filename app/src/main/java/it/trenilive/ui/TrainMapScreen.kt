@@ -281,7 +281,31 @@ private fun TrainMapContent(
 private const val PastDetectedKm = 0.3
 
 /** A station between two listed stops, placed on the track at the nearest vertex. */
-private data class DetectedStation(val point: GeoPoint, val position: TrackPosition, val name: String, val detectedMillis: Long?)
+internal data class DetectedStation(val point: GeoPoint, val position: TrackPosition, val name: String, val detectedMillis: Long?)
+
+internal data class RouteLine(val points: List<GeoPoint>, val passed: Boolean, val approximate: Boolean = false)
+
+internal fun routeLines(
+    located: List<Pair<Int, GeoPoint>>,
+    states: List<StopState>,
+    legs: List<List<GeoPoint>?>,
+    departedIndex: Int,
+    detections: List<DetectedStation>,
+): List<RouteLine> {
+    val lines = mutableListOf<RouteLine>()
+    located.zipWithNext().forEachIndexed { leg, (from, to) ->
+        val railTrack = legs.getOrNull(leg)
+        val track = railTrack ?: listOf(from.second, to.second)
+        lines += RouteLine(track, passed = states[to.first].passed, approximate = railTrack == null)
+        if (from.first == departedIndex && detections.none { it.position.leg == leg }) {
+            lines += RouteLine(track.take(maxOf(2, track.size / 10)), passed = true)
+        }
+        detections.filter { it.position.leg == leg }.forEach { between ->
+            lines += RouteLine(travelledThrough(track, between.position.vertex, between.point, PastDetectedKm), passed = true)
+        }
+    }
+    return lines.sortedBy { it.passed }
+}
 
 /**
  * Non-stop stations detected while the app runs, per train. Keeps earlier ones on the map after a later
@@ -342,43 +366,16 @@ private fun RouteMap(
             map.overlays.clear()
             val points = located.map { (_, p) -> OsmPoint(p.lat, p.lon) }
             val departedIndex = status.stops.indexOfLast { it.departureActualMillis != null }
-            located.zipWithNext().forEachIndexed { leg, (from, to) ->
-                // Without a plausible rail track the leg is drawn as a dashed straight line between the stations.
-                val railTrack = legs.getOrNull(leg)
-                val track = railTrack ?: listOf(from.second, to.second)
+            routeLines(located, states, legs, departedIndex, detections).forEach { segment ->
                 val line = Polyline(map).apply {
-                    setPoints(track.map { OsmPoint(it.lat, it.lon) })
-                    outlinePaint.color = colorArgb(if (states[to.first].passed) PassedStopColor else UpcomingStopColor)
+                    setPoints(segment.points.map { OsmPoint(it.lat, it.lon) })
+                    outlinePaint.color = colorArgb(if (segment.passed) PassedStopColor else UpcomingStopColor)
                     outlinePaint.strokeWidth = 12f
-                    if (railTrack == null) outlinePaint.pathEffect = DashPathEffect(floatArrayOf(24f, 18f), 0f)
+                    if (segment.approximate) outlinePaint.pathEffect = DashPathEffect(floatArrayOf(24f, 18f), 0f)
                     // Only station markers should respond to taps; the route line has no info to show.
                     setOnClickListener { _, _, _ -> true }
                 }
                 map.overlays.add(line)
-                // The leg leaving the last departed station starts green for its first tenth, showing the train is on it.
-                // A detected non-stop station on this leg already sets how far the train has got, so the stub is skipped.
-                val departed = from.first == departedIndex
-                if (departed && detections.none { it.position.leg == leg }) {
-                    val travelled = Polyline(map).apply {
-                        setPoints(track.take(maxOf(2, track.size / 10)).map { OsmPoint(it.lat, it.lon) })
-                        outlinePaint.color = colorArgb(PassedStopColor)
-                        outlinePaint.strokeWidth = 12f
-                        setOnClickListener { _, _, _ -> true }
-                    }
-                    map.overlays.add(travelled)
-                }
-                // Between listed stops the detected stations are on the track: green runs up to each of them.
-                detections.filter { it.position.leg == leg }.forEach { between ->
-                    val upToStation = travelledThrough(track, between.position.vertex, between.point, PastDetectedKm)
-                    map.overlays.add(
-                        Polyline(map).apply {
-                            setPoints(upToStation.map { OsmPoint(it.lat, it.lon) })
-                            outlinePaint.color = colorArgb(PassedStopColor)
-                            outlinePaint.strokeWidth = 12f
-                            setOnClickListener { _, _, _ -> true }
-                        },
-                    )
-                }
             }
             located.forEach { (index, point) ->
                 val isLast = index == lastIndex
