@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.49 (versionCode 49)
 
 - Map: passed track stays green where a later route segment overlaps it.
 - Stops with missing detections are marked passed when a later stop has a confirmed actual time.
