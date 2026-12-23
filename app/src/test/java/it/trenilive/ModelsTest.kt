@@ -95,6 +95,50 @@ class ModelsTest {
     }
 
     @Test
+    fun laterDetectedStopMarksEarlierStopsPassedWithoutInventingActualTimes() {
+        val bragno = stop("BRAGNO", "S1", scheduled = 0, actual = null, delay = null)
+        val status = TrainStatus(
+            number = "3128", category = "REG", operator = "Trenitalia", origin = null, destination = null,
+            delayMin = 2, lastStation = "NEXT", lastDetectionMillis = null, arrived = false,
+            stops = listOf(
+                bragno,
+                stop("NEXT", "S2", scheduled = 10 * minute, actual = null, delay = 2),
+                stop("LATER", "S3", scheduled = 20 * minute, actual = null, delay = null),
+            ),
+        )
+        assertEquals(listOf(true, true, false), status.stopStates().map { it.passed })
+        assertNull(bragno.actualMillis)
+        assertNull(bragno.departureActualMillis)
+    }
+
+    @Test
+    fun laterActualStopMarksMissingEarlierDetectionPassed() {
+        val status = TrainStatus(
+            number = "3128", category = "REG", operator = "Trenitalia", origin = null, destination = null,
+            delayMin = 2, lastStation = "UNLISTED", lastDetectionMillis = null, arrived = false,
+            stops = listOf(
+                stop("BRAGNO", "S1", scheduled = 0, actual = null, delay = null),
+                stop("NEXT", "S2", scheduled = 10 * minute, actual = 12 * minute, delay = 2),
+                stop("LATER", "S3", scheduled = 20 * minute, actual = null, delay = null),
+            ),
+        )
+        assertEquals(listOf(true, true, false), status.stopStates().map { it.passed })
+    }
+
+    @Test
+    fun missingDetectionDoesNotMakeFutureStopsPassed() {
+        val status = TrainStatus(
+            number = "3128", category = "REG", operator = "Trenitalia", origin = null, destination = null,
+            delayMin = 0, lastStation = "UNLISTED", lastDetectionMillis = null, arrived = false,
+            stops = listOf(
+                stop("BRAGNO", "S1", scheduled = 0, actual = null, delay = null),
+                stop("NEXT", "S2", scheduled = 10 * minute, actual = null, delay = null),
+            ),
+        )
+        assertEquals(listOf(false, false), status.stopStates(now = 30 * minute).map { it.passed })
+    }
+
+    @Test
     fun unknownStationHasNoEta() {
         val status = TrainStatus(
             number = "9600", category = "REG", operator = "Trenitalia", origin = null, destination = null,

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Map: passed track stays green where a later route segment overlaps it.
+- Stops with missing detections are marked passed when a later stop has a confirmed actual time.
 
 ## 0.48 (versionCode 48)
 

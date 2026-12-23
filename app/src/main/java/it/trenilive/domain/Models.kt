@@ -161,13 +161,14 @@ internal fun comparableName(name: String): String =
  */
 fun TrainStatus.stopStates(now: Long = System.currentTimeMillis()): List<StopState> {
     val lastIndex = lastDetectedIndex()
+    val lastReachedIndex = maxOf(lastIndex, stops.indexOfLast { it.actualMillis != null })
     val checkpointDelay = stops.getOrNull(lastIndex)?.delayMin ?: delayMin
     // Without a known position (Italo), a stop counts as passed once its scheduled time plus delay is past.
     val byTime = lastStation == null
     return stops.mapIndexed { index, stop ->
         val timePassed = byTime && stop.scheduledMillis != null &&
             stop.scheduledMillis + (checkpointDelay ?: 0) * 60_000L <= now
-        val passed = arrived || stop.actualMillis != null || index <= lastIndex || timePassed
+        val passed = arrived || index <= lastReachedIndex || timePassed
         StopState(passed, if (passed) stop.delayMin else checkpointDelay)
     }
 }
