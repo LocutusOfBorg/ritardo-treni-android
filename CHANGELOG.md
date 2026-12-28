@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.50 (versionCode 50)
 
 - Add train-number search to the Trains tab.
 - Show cancelled stops and confirmed cancelled route sections in red instead of green.
