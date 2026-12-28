@@ -12,6 +12,7 @@ import android.os.Looper
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import it.trenilive.domain.GeoPoint
+import it.trenilive.domain.LocatedStation
 import it.trenilive.domain.NearbyStation
 import it.trenilive.domain.catalogueLocation
 import it.trenilive.domain.nearestStations
@@ -37,6 +38,10 @@ class StationCatalogue(private val context: Context) {
 
     suspend fun namesByCode(): Map<String, String> = withContext(Dispatchers.Default) {
         catalogue.namesByCode
+    }
+
+    suspend fun locatedStations(): List<LocatedStation> = withContext(Dispatchers.Default) {
+        catalogue.located
     }
 
     private companion object {

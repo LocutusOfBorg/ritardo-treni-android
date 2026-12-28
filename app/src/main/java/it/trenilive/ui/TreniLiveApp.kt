@@ -53,6 +53,7 @@ private sealed interface Detail {
     data class Board(val station: Station) : Detail
     data class Train(val ref: TrainRef) : Detail
     data class Map(val ref: TrainRef) : Detail
+    data object StationsMap : Detail
 }
 
 private const val MAX_RECENTS = 10
@@ -267,6 +268,10 @@ fun TreniLiveApp(
                         onBack = ::back,
                         onOpenStation = { open(Detail.Board(it)) },
                     )
+                Detail.StationsMap -> StationsMapScreen(
+                    onBack = ::back,
+                    onPick = ::pickStation,
+                )
                 is Detail.Board -> StationBoardScreen(
                     repo,
                     detail.station,
@@ -291,6 +296,7 @@ fun TreniLiveApp(
                         onRemoveFavourite = ::toggleFavouriteStation,
                         onClearRecent = ::clearRecentStations,
                         onOpenTrain = { open(Detail.Train(it)) },
+                        onOpenMap = { open(Detail.StationsMap) },
                     )
                     Tab.TRAINS -> TrainsScreen(
                         repo = repo,

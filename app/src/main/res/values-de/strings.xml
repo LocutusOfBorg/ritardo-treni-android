@@ -15,6 +15,11 @@
     <string name="stations_title">Bahnhöfe</string>
     <string name="station_search_hint">Bahnhof oder Zugnummer (z. B. Milano, 66)</string>
     <string name="stations_intro">Abfahrts- und Ankunftstafeln mit Live-Verspätungen.</string>
+    <string name="stations_map_button">Bahnhofskarte</string>
+    <string name="stations_map_title">Bahnhofskarte</string>
+    <string name="stations_map_note">Bahnhöfe ohne Koordinaten sind in der Suche, aber nicht auf der Karte verfügbar.</string>
+    <string name="stations_map_choose">Bahnhof auswählen</string>
+    <string name="stations_map_cluster">%1$d Bahnhöfe</string>
     <string name="nearby_button">In der Nähe</string>
     <string name="nearby_title">Bahnhöfe in der Nähe</string>
     <string name="nearby_close">Schließen</string>

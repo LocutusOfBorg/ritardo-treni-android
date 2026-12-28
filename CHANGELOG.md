@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.52 (versionCode 52)
+
+- Browse stations with known coordinates on a clickable, clustered map.
+
 ## 0.51 (versionCode 51)
 
 - Keep the travelled map line on the track when a detected non-stop station is offset from it.

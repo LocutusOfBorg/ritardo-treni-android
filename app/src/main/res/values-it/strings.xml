@@ -15,6 +15,11 @@
     <string name="stations_title">Stazioni</string>
     <string name="station_search_hint">Stazione o numero treno (es. Milano, 66)</string>
     <string name="stations_intro">Tabellone partenze e arrivi con i ritardi in tempo reale.</string>
+    <string name="stations_map_button">Mappa stazioni</string>
+    <string name="stations_map_title">Mappa stazioni</string>
+    <string name="stations_map_note">Le stazioni senza coordinate sono disponibili nella ricerca, ma non sulla mappa.</string>
+    <string name="stations_map_choose">Scegli una stazione</string>
+    <string name="stations_map_cluster">%1$d stazioni</string>
     <string name="nearby_button">Vicino a me</string>
     <string name="nearby_title">Stazioni vicine</string>
     <string name="nearby_close">Chiudi</string>

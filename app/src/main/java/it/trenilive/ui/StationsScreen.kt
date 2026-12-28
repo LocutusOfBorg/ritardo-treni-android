@@ -64,6 +64,7 @@ fun StationSearchScreen(
     onRemoveFavourite: (Station) -> Unit,
     onClearRecent: () -> Unit,
     onOpenTrain: (TrainRef) -> Unit,
+    onOpenMap: () -> Unit,
 ) {
     val trimmed = query.trim()
     val isTrainNumber = trimmed.isNotEmpty() && trimmed.all { it.isDigit() }
@@ -145,19 +146,25 @@ fun StationSearchScreen(
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
         )
-        if (hasLocationHardware(context)) OutlinedButton(
-            onClick = {
-                if (hasLocationPermission(context)) {
-                    findNearby()
-                } else {
-                    locationPermissions.launch(
-                        arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
-                    )
-                }
-            },
-            enabled = !locating,
-            modifier = Modifier.padding(bottom = 8.dp),
-        ) { Text(stringResource(R.string.nearby_button)) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (hasLocationHardware(context)) OutlinedButton(
+                onClick = {
+                    if (hasLocationPermission(context)) {
+                        findNearby()
+                    } else {
+                        locationPermissions.launch(
+                            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+                        )
+                    }
+                },
+                enabled = !locating,
+                modifier = Modifier.weight(1f).padding(bottom = 8.dp),
+            ) { Text(stringResource(R.string.nearby_button)) }
+            OutlinedButton(
+                onClick = onOpenMap,
+                modifier = Modifier.weight(1f).padding(bottom = 8.dp),
+            ) { Text(stringResource(R.string.stations_map_button)) }
+        }
         if (isTrainNumber) {
             when (val t = trainResults) {
                 Load.Loading -> CenteredProgress()

@@ -15,6 +15,11 @@
     <string name="stations_title">Stations</string>
     <string name="station_search_hint">Station or train number (e.g. Milano, 66)</string>
     <string name="stations_intro">Departure and arrival boards with live delays.</string>
+    <string name="stations_map_button">Station map</string>
+    <string name="stations_map_title">Station map</string>
+    <string name="stations_map_note">Stations without coordinates are available through search but not shown on the map.</string>
+    <string name="stations_map_choose">Choose a station</string>
+    <string name="stations_map_cluster">%1$d stations</string>
     <string name="nearby_button">Near me</string>
     <string name="nearby_title">Nearby stations</string>
     <string name="nearby_close">Close</string>

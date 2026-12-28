@@ -15,6 +15,11 @@
     <string name="stations_title">Estaciones</string>
     <string name="station_search_hint">Estación o número de tren (p. ej. Milano, 66)</string>
     <string name="stations_intro">Paneles de salidas y llegadas con retrasos en directo.</string>
+    <string name="stations_map_button">Mapa de estaciones</string>
+    <string name="stations_map_title">Mapa de estaciones</string>
+    <string name="stations_map_note">Las estaciones sin coordenadas están disponibles en la búsqueda, pero no en el mapa.</string>
+    <string name="stations_map_choose">Elige una estación</string>
+    <string name="stations_map_cluster">%1$d estaciones</string>
     <string name="nearby_button">Cerca de mí</string>
     <string name="nearby_title">Estaciones cercanas</string>
     <string name="nearby_close">Cerrar</string>

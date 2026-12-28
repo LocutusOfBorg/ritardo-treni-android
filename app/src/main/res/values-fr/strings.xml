@@ -15,6 +15,11 @@
     <string name="stations_title">Gares</string>
     <string name="station_search_hint">Gare ou numéro de train (ex. Milano, 66)</string>
     <string name="stations_intro">Tableau des départs et arrivées avec les retards en temps réel.</string>
+    <string name="stations_map_button">Carte des gares</string>
+    <string name="stations_map_title">Carte des gares</string>
+    <string name="stations_map_note">Les gares sans coordonnées restent disponibles dans la recherche, mais pas sur la carte.</string>
+    <string name="stations_map_choose">Choisir une gare</string>
+    <string name="stations_map_cluster">%1$d gares</string>
     <string name="nearby_button">À proximité</string>
     <string name="nearby_title">Gares à proximité</string>
     <string name="nearby_close">Fermer</string>
