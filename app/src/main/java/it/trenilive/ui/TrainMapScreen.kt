@@ -166,6 +166,7 @@ fun TrainMapScreen(
             onToggleFavourite = onToggleFavourite,
             isTracked = isTracked,
             onToggleTracked = onToggleTracked,
+            actionsBelowTitle = true,
         )
         when (val d = data) {
             Load.Loading -> CenteredProgress()
@@ -392,19 +393,22 @@ private fun RouteMap(
             val points = located.map { (_, p) -> OsmPoint(p.lat, p.lon) }
             val departedIndex = status.stops.indexOfLast { it.departureActualMillis != null }
             routeLines(located, states, legs, departedIndex, detections, status.cancelledSection, status.cancelled).forEach { segment ->
-                val line = Polyline(map).apply {
-                    setPoints(segment.points.map { OsmPoint(it.lat, it.lon) })
-                    outlinePaint.color = colorArgb(when {
-                        segment.cancelled -> CancelledStopColor
-                        segment.passed -> PassedStopColor
-                        else -> UpcomingStopColor
-                    })
-                    outlinePaint.strokeWidth = 12f
-                    if (segment.approximate) outlinePaint.pathEffect = DashPathEffect(floatArrayOf(24f, 18f), 0f)
-                    // Only station markers should respond to taps; the route line has no info to show.
-                    setOnClickListener { _, _, _ -> true }
+                val color = when {
+                    segment.cancelled -> CancelledStopColor
+                    segment.passed -> PassedTrackColor
+                    else -> UpcomingTrackColor
                 }
-                map.overlays.add(line)
+                listOf(Color.White to 18f, color to 12f).forEach { (lineColor, width) ->
+                    val line = Polyline(map).apply {
+                        setPoints(segment.points.map { OsmPoint(it.lat, it.lon) })
+                        outlinePaint.color = colorArgb(lineColor)
+                        outlinePaint.strokeWidth = width
+                        if (segment.approximate) outlinePaint.pathEffect = DashPathEffect(floatArrayOf(24f, 18f), 0f)
+                        // Only station markers should respond to taps; the route line has no info to show.
+                        setOnClickListener { _, _, _ -> true }
+                    }
+                    map.overlays.add(line)
+                }
             }
             located.forEach { (index, point) ->
                 val isLast = index == lastIndex
@@ -514,7 +518,10 @@ private fun dotIcon(context: Context, color: Color, diameterDp: Int, filled: Boo
 
 private fun colorArgb(color: Color): Int = color.toArgb()
 
-/** Blue, distinct from the green and orange stop colours. */
+private val PassedTrackColor = Color(0xFF006633)
+private val UpcomingTrackColor = Color(0xFF6A35A5)
+
+/** Blue, distinct from the route colours. */
 private val MyPositionColor = Color(0xFF1E88E5)
 
 /** Text shown in a station's map bubble: its time and delay, matching the stop list. */

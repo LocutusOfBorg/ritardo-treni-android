@@ -167,31 +167,6 @@ fun InfoScreen(
             }
         }
         item {
-            Text(stringResource(R.string.sources_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
-                listOf(
-                    "ViaggiaTreno" to VIAGGIATRENO_URL,
-                    "Italo In Viaggio" to ITALO_IN_VIAGGIO_URL,
-                    "Trenord" to TicketSites.TRENORD,
-                    "MIT" to STRIKE_CALENDAR_URL,
-                ).forEach { (name, url) ->
-                    OutlinedButton(onClick = { uriHandler.openUri(url) }) { Text(name, maxLines = 1) }
-                }
-            }
-        }
-        item {
-            Text(stringResource(R.string.language_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
-                LANGUAGES.forEach { (tag, name) ->
-                    FilterChip(
-                        selected = tag == currentLanguage,
-                        onClick = { if (tag != currentLanguage) onLanguageChange(tag) },
-                        label = { Text(name, maxLines = 1) },
-                    )
-                }
-            }
-        }
-        item {
             Text(stringResource(R.string.refresh_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
                 AppPrefs.REFRESH_OPTIONS.forEach { minutes ->
@@ -244,6 +219,31 @@ fun InfoScreen(
                     Text(note.first, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
                     Text(note.second, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            item {
+                Text(stringResource(R.string.sources_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                    listOf(
+                        "ViaggiaTreno" to VIAGGIATRENO_URL,
+                        "Italo In Viaggio" to ITALO_IN_VIAGGIO_URL,
+                        "Trenord" to TicketSites.TRENORD,
+                        "MIT" to STRIKE_CALENDAR_URL,
+                    ).forEach { (name, url) ->
+                        OutlinedButton(onClick = { uriHandler.openUri(url) }) { Text(name, maxLines = 1) }
+                    }
+                }
+            }
+            item {
+                Text(stringResource(R.string.language_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                    LANGUAGES.forEach { (tag, name) ->
+                        FilterChip(
+                            selected = tag == currentLanguage,
+                            onClick = { if (tag != currentLanguage) onLanguageChange(tag) },
+                            label = { Text(name, maxLines = 1) },
+                        )
+                    }
                 }
             }
         }

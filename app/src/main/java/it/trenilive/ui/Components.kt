@@ -178,7 +178,7 @@ private val timeFormat = SimpleDateFormat("HH:mm", Locale.ITALY).apply {
 
 /** Colours of passed and upcoming stops, shared by the map markers and the stop cards. */
 val PassedStopColor = Color(0xFFA5D6A7)
-val UpcomingStopColor = Color(0xFFFFB300)
+val UpcomingStopColor = Color(0xFFCEBDEB)
 val CancelledStopColor = Color(0xFFC62828)
 
 /** A stop in a route list, with a dot in the same colour as its map marker. */
@@ -363,27 +363,9 @@ fun ScreenHeader(
     onToggleFavourite: (() -> Unit)? = null,
     isTracked: Boolean = false,
     onToggleTracked: (() -> Unit)? = null,
+    actionsBelowTitle: Boolean = false,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            if (onBack != null) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back))
-                }
-            }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = if (onBack == null) 16.dp else 0.dp),
-            )
-        }
+    val actions: @Composable () -> Unit = {
         Row {
             if (onToggleTracked != null) TrackButton(tracked = isTracked, onClick = onToggleTracked)
             if (onToggleFavourite != null) StarButton(on = isFavourite, onClick = onToggleFavourite)
@@ -392,6 +374,31 @@ fun ScreenHeader(
                     RefreshIcon(spinning = refreshing)
                 }
             }
+        }
+    }
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                if (onBack != null) {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back))
+                    }
+                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = if (actionsBelowTitle) 2 else 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = if (onBack == null) 16.dp else 0.dp),
+                )
+            }
+            if (!actionsBelowTitle) actions()
+        }
+        if (actionsBelowTitle) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { actions() }
         }
     }
 }
