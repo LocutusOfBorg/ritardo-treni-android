@@ -34,6 +34,8 @@ import androidx.core.content.ContextCompat
 import it.trenilive.R
 import it.trenilive.api.TreniRepository
 import it.trenilive.data.AppPrefs
+import it.trenilive.domain.ITALO_ORIGIN
+import it.trenilive.domain.ITALO_STATION_PREFIX
 import it.trenilive.domain.RecentTrain
 import it.trenilive.domain.Station
 import it.trenilive.domain.TrainRef
@@ -55,6 +57,21 @@ private sealed interface Detail {
 
 private const val MAX_RECENTS = 10
 
+/** Replaces an unambiguous legacy Italo entry with its more useful station-backed reference. */
+internal fun mergeLegacyItaloRecents(recents: List<RecentTrain>): List<RecentTrain> {
+    val stationRefs = recents.map { it.ref }
+        .filter { it.originCode.startsWith(ITALO_STATION_PREFIX) && it.originCode.length > ITALO_STATION_PREFIX.length }
+        .groupBy { it.number to it.departureMillis }
+    return recents.map { recent ->
+        if (recent.ref.originCode != ITALO_ORIGIN) return@map recent
+        val matches = stationRefs[recent.ref.number to recent.ref.departureMillis].orEmpty().distinct()
+        if (matches.size == 1) RecentTrain(matches.single()) else recent
+    }.distinct()
+}
+
+internal fun recordRecentTrain(recents: List<RecentTrain>, ref: TrainRef): List<RecentTrain> =
+    mergeLegacyItaloRecents(listOf(RecentTrain(ref)) + recents).take(MAX_RECENTS)
+
 /** Moves [item] to the front of the list and keeps at most [MAX_RECENTS] entries. */
 private fun <T> MutableList<T>.addRecent(item: T) {
     remove(item)
@@ -75,7 +92,12 @@ fun TreniLiveApp(
     var trainQuery by rememberSaveable { mutableStateOf("") }
     var boardArrivals by rememberSaveable { mutableStateOf(false) }
     val history = remember { mutableStateListOf<Detail>() }
-    val recents = remember { mutableStateListOf<RecentTrain>().apply { addAll(prefs.recentTrains()) } }
+    val recents = remember {
+        val saved = prefs.recentTrains()
+        val merged = mergeLegacyItaloRecents(saved)
+        if (merged != saved) prefs.saveRecentTrains(merged)
+        mutableStateListOf<RecentTrain>().apply { addAll(merged) }
+    }
     val recentStations = remember { mutableStateListOf<Station>().apply { addAll(prefs.recentStations()) } }
     val favouriteStations = remember { mutableStateListOf<Station>().apply { addAll(prefs.favouriteStations()) } }
     val favouriteTrains = remember { mutableStateListOf<TrainRef>().apply { addAll(prefs.favouriteTrains()) } }
@@ -177,7 +199,9 @@ fun TreniLiveApp(
     fun open(detail: Detail) {
         history.add(detail)
         if (detail is Detail.Train) {
-            recents.addRecent(RecentTrain(detail.ref))
+            val updated = recordRecentTrain(recents, detail.ref)
+            recents.clear()
+            recents.addAll(updated)
             prefs.saveRecentTrains(recents.toList())
         }
     }

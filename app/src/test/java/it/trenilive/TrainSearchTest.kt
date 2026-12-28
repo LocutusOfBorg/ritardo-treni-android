@@ -5,10 +5,13 @@ import it.trenilive.api.TreniRepository
 import it.trenilive.api.ViaggiaTrenoApi
 import it.trenilive.domain.ITALO_ORIGIN
 import it.trenilive.domain.ITALO_STATION_PREFIX
+import it.trenilive.domain.RecentTrain
 import it.trenilive.domain.Station
 import it.trenilive.domain.TrainRef
 import it.trenilive.domain.stopStates
 import it.trenilive.ui.refOf
+import it.trenilive.ui.mergeLegacyItaloRecents
+import it.trenilive.ui.recordRecentTrain
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -33,6 +36,31 @@ class TrainSearchTest {
             .body(response(request.url.encodedPath).toResponseBody())
             .build()
     }.build()
+
+    @Test
+    fun mergesLegacyItaloRecentWithItsOnlyStationBackedReference() {
+        val legacy = TrainRef("9916", ITALO_ORIGIN, 0L)
+        val board = TrainRef("9916", "ITALO:OUE", 0L)
+        val other = TrainRef("3249", "S00219", 1L)
+        val saved = listOf(RecentTrain(legacy), RecentTrain(other), RecentTrain(board))
+        assertEquals(listOf(RecentTrain(board), RecentTrain(other)), mergeLegacyItaloRecents(saved))
+        assertEquals(
+            listOf(RecentTrain(board), RecentTrain(other)),
+            recordRecentTrain(listOf(RecentTrain(other), RecentTrain(board)), legacy),
+        )
+    }
+
+    @Test
+    fun retainsAmbiguousItaloReferencesAndDistinctSameNumberRuns() {
+        val entries = listOf(
+            RecentTrain(TrainRef("9916", ITALO_ORIGIN, 0L)),
+            RecentTrain(TrainRef("9916", "ITALO:OUE", 0L)),
+            RecentTrain(TrainRef("9916", "ITALO:TOP", 0L)),
+            RecentTrain(TrainRef("66", "S01700", 1L)),
+            RecentTrain(TrainRef("66", "S01066", 1L)),
+        )
+        assertEquals(entries, mergeLegacyItaloRecents(entries))
+    }
 
     @Test
     fun findsViaggiaTrenoRunsWithoutQueryingItalo() = runBlocking {
