@@ -184,9 +184,9 @@ class ModelsTest {
     @Test
     fun travelledLineRunsPastDetectedStationOnlyByTheGivenDistance() {
         val track = (0..10).map { GeoPoint(44.0 + it * 0.001, 7.0) } // about 111 m between vertices
-        val travelled = travelledThrough(track, vertex = 2, station = track[2], pastKm = 0.3)
-        assertEquals(track.take(3) + track[2] + track.subList(3, 6), travelled)
-        assertEquals(track.take(3) + track[2] + track.subList(3, 11), travelledThrough(track, 2, track[2], 5.0))
+        val travelled = travelledThrough(track, vertex = 2, pastKm = 0.3)
+        assertEquals(track.take(6), travelled)
+        assertEquals(track, travelledThrough(track, 2, 5.0))
     }
 
     @Test

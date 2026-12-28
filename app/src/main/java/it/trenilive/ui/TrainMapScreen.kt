@@ -333,7 +333,7 @@ internal fun routeLines(
             lines += RouteLine(track.take(maxOf(2, track.size / 10)), passed = true)
         }
         detections.filter { it.position.leg == leg }.forEach { between ->
-            lines += RouteLine(travelledThrough(track, between.position.vertex, between.point, PastDetectedKm), passed = true)
+            lines += RouteLine(travelledThrough(track, between.position.vertex, PastDetectedKm), passed = true)
         }
     }
     return lines.sortedBy { if (it.passed) 1 else 0 }

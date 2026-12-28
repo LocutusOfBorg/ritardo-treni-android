@@ -68,11 +68,10 @@ fun nearestTrackPosition(legs: List<List<GeoPoint>?>, point: GeoPoint): TrackPos
 }
 
 /**
- * The travelled part of [track] once a train has been detected at [station], which sits on the track at
- * [vertex]. The line runs up to the station and then continues [pastKm] further along the track, since a
- * train that does not stop there has already gone beyond it.
+ * The travelled part of [track] after a non-stop detection at its nearest [vertex]. The line continues
+ * [pastKm] further along the track, since a train that does not stop there has already gone beyond it.
  */
-fun travelledThrough(track: List<GeoPoint>, vertex: Int, station: GeoPoint, pastKm: Double): List<GeoPoint> {
+fun travelledThrough(track: List<GeoPoint>, vertex: Int, pastKm: Double): List<GeoPoint> {
     val beyond = mutableListOf<GeoPoint>()
     var covered = 0.0
     for (i in vertex + 1 until track.size) {
@@ -80,7 +79,7 @@ fun travelledThrough(track: List<GeoPoint>, vertex: Int, station: GeoPoint, past
         covered += distanceKm(track[i - 1], track[i])
         beyond.add(track[i])
     }
-    return track.take(vertex + 1) + station + beyond
+    return track.take(vertex + 1) + beyond
 }
 
 /** Great-circle distance in kilometres (haversine). */

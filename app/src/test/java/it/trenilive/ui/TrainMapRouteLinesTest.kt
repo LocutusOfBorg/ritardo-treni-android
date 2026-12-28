@@ -48,6 +48,22 @@ class TrainMapRouteLinesTest {
     }
 
     @Test
+    fun nonStopStationOffTrackDoesNotCreateASecondParallelLine() {
+        val track = listOf(GeoPoint(45.12, 7.70), GeoPoint(45.12, 7.71), GeoPoint(45.12, 7.72))
+        val station = GeoPoint(45.121, 7.71)
+        val lines = routeLines(
+            listOf(0 to track.first(), 1 to track.last()),
+            listOf(StopState(true, 0), StopState(false, 0)),
+            listOf(track),
+            departedIndex = 0,
+            detections = listOf(DetectedStation(station, TrackPosition(0, 1), "TORINO STURA", null)),
+        )
+        val passed = lines.single { it.passed }
+        assertEquals(track, passed.points)
+        assertFalse(station in passed.points)
+    }
+
+    @Test
     fun cancelledSectionIsRedWithoutAFalseDepartureStub() {
         val points = (0..3).map { GeoPoint(44.0 + it * 0.1, 7.0) }
         val lines = routeLines(
