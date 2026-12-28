@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add train-number search to the Trains tab.
 - Show cancelled stops and confirmed cancelled route sections in red instead of green.
 - Improve map route contrast, use lavender for upcoming trains and stops, and keep the train number visible in the map header.
 - Move official sources and language selection to the bottom of the Info page.

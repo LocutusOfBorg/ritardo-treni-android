@@ -44,7 +44,6 @@ import it.trenilive.data.lastKnownLocation
 import it.trenilive.domain.NearbyStation
 import it.trenilive.domain.Station
 import it.trenilive.domain.TrainRef
-import it.trenilive.domain.TrainSearchResult
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -84,14 +83,7 @@ fun StationSearchScreen(
             repo.searchStations(trimmed)
         }
     }
-    val trainResults = rememberLoad(trimmed) {
-        if (!isTrainNumber) {
-            emptyList<TrainSearchResult>()
-        } else {
-            delay(300)
-            repo.findTrain(trimmed)
-        }
-    }
+    val trainResults = rememberTrainSearch(repo, trimmed)
 
     fun findNearby() {
         scope.launch {

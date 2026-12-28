@@ -13,7 +13,7 @@
     <string name="delay_early">%1$d min</string>
     <string name="arrived_with_delay">%1$s · %2$s</string>
     <string name="stations_title">Estaciones</string>
-    <string name="station_search_hint">Estación o número de tren (p. ej. Milán, 9959)</string>
+    <string name="station_search_hint">Estación o número de tren (p. ej. Milano, 66)</string>
     <string name="stations_intro">Paneles de salidas y llegadas con retrasos en directo.</string>
     <string name="nearby_button">Cerca de mí</string>
     <string name="nearby_title">Estaciones cercanas</string>
@@ -30,6 +30,9 @@
     <string name="platform_label">andén %1$s</string>
     <string name="load_error">No se pudieron cargar los datos: %1$s</string>
     <string name="trains_title">Trenes</string>
+    <string name="train_search_hint">Número de tren (p. ej. 66)</string>
+    <string name="train_search_invalid">Introduce el número de tren con cifras.</string>
+    <string name="train_search_empty">No se encontraron trenes.</string>
     <string name="trains_intro">Retraso, paradas y andenes del tren en su recorrido de hoy.</string>
     <string name="recent_trains">Recientes</string>
     <string name="recent_stations">Estaciones recientes</string>

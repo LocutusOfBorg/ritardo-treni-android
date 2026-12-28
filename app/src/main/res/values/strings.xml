@@ -13,7 +13,7 @@
     <string name="delay_early">%1$d min</string>
     <string name="arrived_with_delay">%1$s · %2$s</string>
     <string name="stations_title">Stations</string>
-    <string name="station_search_hint">Station or train number (e.g. Milan, 9959)</string>
+    <string name="station_search_hint">Station or train number (e.g. Milano, 66)</string>
     <string name="stations_intro">Departure and arrival boards with live delays.</string>
     <string name="nearby_button">Near me</string>
     <string name="nearby_title">Nearby stations</string>
@@ -30,6 +30,9 @@
     <string name="platform_label">platform %1$s</string>
     <string name="load_error">Could not load data: %1$s</string>
     <string name="trains_title">Trains</string>
+    <string name="train_search_hint">Train number (e.g. 66)</string>
+    <string name="train_search_invalid">Enter a train number using digits.</string>
+    <string name="train_search_empty">No trains found.</string>
     <string name="trains_intro">Delay, stops and platforms for the train on its run today.</string>
     <string name="recent_trains">Recent</string>
     <string name="recent_stations">Recent stations</string>

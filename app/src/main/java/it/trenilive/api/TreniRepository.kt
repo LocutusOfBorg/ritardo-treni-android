@@ -216,7 +216,7 @@ class TreniRepository(
     suspend fun findTrain(number: String): List<TrainSearchResult> {
         val results = viaggiaTreno.searchTrain(number)
         if (results.isNotEmpty()) return results
-        val status = runCatching { italo.trainStatus(number) }.getOrNull() ?: return emptyList()
+        val status = italo.trainStatus(number) ?: return emptyList()
         return listOf(
             TrainSearchResult(
                 number = status.number.ifEmpty { number.trim() },

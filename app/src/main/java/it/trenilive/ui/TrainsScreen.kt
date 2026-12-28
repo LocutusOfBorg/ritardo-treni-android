@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import it.trenilive.R
 import it.trenilive.api.TreniRepository
@@ -41,10 +44,27 @@ import it.trenilive.domain.TrainStatus
 import it.trenilive.domain.TrainStop
 import it.trenilive.domain.lastDetectedIndex
 import it.trenilive.domain.stopStates
+import kotlinx.coroutines.delay
+
+@Composable
+internal fun rememberTrainSearch(repo: TreniRepository, query: String): Load<List<TrainSearchResult>> {
+    val trimmed = query.trim()
+    return rememberLoad(trimmed) {
+        if (trimmed.isEmpty() || !trimmed.all { it.isDigit() }) {
+            emptyList()
+        } else {
+            delay(300)
+            repo.findTrain(trimmed)
+        }
+    }
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TrainsScreen(
+    repo: TreniRepository,
+    query: String,
+    onQueryChange: (String) -> Unit,
     recents: List<RecentTrain>,
     favourites: List<TrainRef>,
     onOpenTrain: (TrainRef) -> Unit,
@@ -54,6 +74,9 @@ fun TrainsScreen(
 ) {
     var pendingRemove by remember { mutableStateOf<RecentTrain?>(null) }
     var pendingFavourite by remember { mutableStateOf<TrainRef?>(null) }
+    val trimmed = query.trim()
+    val invalidQuery = trimmed.isNotEmpty() && !trimmed.all { it.isDigit() }
+    val results = rememberTrainSearch(repo, query)
 
     pendingRemove?.let { recent ->
         ConfirmRemoveDialog(
@@ -80,12 +103,39 @@ fun TrainsScreen(
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         ScreenHeader(stringResource(R.string.trains_title))
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            label = { Text(stringResource(R.string.train_search_hint)) },
+            singleLine = true,
+            isError = invalidQuery,
+            supportingText = if (invalidQuery) {
+                { Text(stringResource(R.string.train_search_invalid)) }
+            } else null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            colors = searchFieldColors(),
+            modifier = Modifier.fillMaxWidth(),
+        )
         Text(
             stringResource(R.string.trains_intro),
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
         )
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (trimmed.isNotEmpty()) {
+            if (!invalidQuery) {
+                when (val state = results) {
+                    Load.Loading -> CenteredProgress()
+                    is Load.Failed -> ErrorText(state.message)
+                    is Load.Ok -> if (state.value.isEmpty()) {
+                        Text(stringResource(R.string.train_search_empty), style = MaterialTheme.typography.bodyMedium)
+                    } else {
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(state.value) { result -> TrainResultCard(result, onOpenTrain) }
+                        }
+                    }
+                }
+            }
+        } else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (favourites.isNotEmpty()) {
                 item {
                     Text(
