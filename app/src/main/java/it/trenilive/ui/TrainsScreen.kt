@@ -290,6 +290,7 @@ private fun TrainStatusContent(status: TrainStatus, onOpenStation: (Station) -> 
                 stop = stop,
                 passed = states[index].passed,
                 delayMin = states[index].delayMin,
+                cancelled = states[index].cancelled,
                 onClick = code?.let { { onOpenStation(Station(stop.station, it)) } },
                 notDeparted = status.notDeparted,
             )

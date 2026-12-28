@@ -46,4 +46,52 @@ class TrainMapRouteLinesTest {
         assertEquals(listOf(false, true), lines.map { it.passed })
         assertTrue(track[1] in lines.last().points)
     }
+
+    @Test
+    fun cancelledSectionIsRedWithoutAFalseDepartureStub() {
+        val points = (0..3).map { GeoPoint(44.0 + it * 0.1, 7.0) }
+        val lines = routeLines(
+            points.mapIndexed { index, point -> index to point },
+            listOf(StopState(true, 0), StopState(true, 0), StopState(false, 0, true), StopState(false, 0, true)),
+            listOf(listOf(points[0], points[1]), null, listOf(points[2], points[3])),
+            departedIndex = 1,
+            detections = listOf(DetectedStation(points[2], TrackPosition(1, 0), "BRA", null)),
+            cancelledSection = 1..3,
+        )
+        assertEquals(3, lines.size)
+        val cancelled = lines.filter { it.cancelled }
+        assertEquals(2, cancelled.size)
+        assertTrue(cancelled.all { !it.passed })
+        assertTrue(cancelled.first().approximate)
+        assertEquals(listOf(points[0], points[1]), lines.last().points)
+        assertTrue(lines.last().passed)
+    }
+
+    @Test
+    fun suppressedStopDoesNotTurnTheTrackRedWhenTrainContinues() {
+        val points = (0..2).map { GeoPoint(44.0 + it * 0.1, 7.0) }
+        val lines = routeLines(
+            points.mapIndexed { index, point -> index to point },
+            listOf(StopState(true, 0), StopState(false, 0, true), StopState(true, 0)),
+            listOf(null, null),
+            departedIndex = -1,
+            detections = emptyList(),
+        )
+        assertTrue(lines.all { it.passed && !it.cancelled })
+    }
+
+    @Test
+    fun fullyCancelledTrainHasOnlyCancelledLines() {
+        val a = GeoPoint(44.0, 7.0)
+        val b = GeoPoint(44.1, 7.0)
+        val lines = routeLines(
+            listOf(0 to a, 1 to b),
+            listOf(StopState(false, null, true), StopState(false, null, true)),
+            listOf(null),
+            departedIndex = 0,
+            detections = emptyList(),
+            cancelled = true,
+        )
+        assertEquals(listOf(RouteLine(listOf(a, b), passed = false, approximate = true, cancelled = true)), lines)
+    }
 }

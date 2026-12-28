@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Show cancelled stops and confirmed cancelled route sections in red instead of green.
+
 ## 0.49 (versionCode 49)
 
 - Map: passed track stays green where a later route segment overlaps it.

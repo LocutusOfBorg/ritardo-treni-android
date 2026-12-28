@@ -139,6 +139,30 @@ class ModelsTest {
     }
 
     @Test
+    fun arrivalAtAnEarlierStationDoesNotMarkLaterStopsPassed() {
+        val status = TrainStatus(
+            number = "26406", category = "REG", operator = "Trenitalia", origin = null, destination = null,
+            delayMin = 0, lastStation = "CARMAGNOLA", lastDetectionMillis = null, arrived = true,
+            stops = listOf(
+                stop("CARMAGNOLA", "S1", 0, 0, 0),
+                stop("ALBA", "S2", minute, null, null),
+            ),
+        )
+        assertEquals(listOf(true, false), status.stopStates().map { it.passed })
+    }
+
+    @Test
+    fun fullyCancelledTrainDoesNotMarkStopsPassed() {
+        val status = TrainStatus(
+            number = "1", category = "REG", operator = "Trenitalia", origin = null, destination = null,
+            delayMin = 0, lastStation = null, lastDetectionMillis = null, arrived = true, cancelled = true,
+            stops = listOf(stop("A", "S1", 0, null, null)),
+        )
+        assertEquals(listOf(false), status.stopStates(now = minute).map { it.passed })
+        assertEquals(listOf(true), status.stopStates(now = minute).map { it.cancelled })
+    }
+
+    @Test
     fun unknownStationHasNoEta() {
         val status = TrainStatus(
             number = "9600", category = "REG", operator = "Trenitalia", origin = null, destination = null,

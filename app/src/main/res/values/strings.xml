@@ -124,6 +124,7 @@
     <string name="map_title">Train %1$s · Map</string>
     <string name="map_legend_passed">Passed</string>
     <string name="map_legend_upcoming">Upcoming</string>
+    <string name="map_legend_cancelled">Cancelled</string>
     <string name="map_legend_me">You</string>
     <string name="map_not_a_stop">Not a stop: the train passes here without stopping. Detected at %1$s</string>
     <string name="map_note">ViaggiaTreno does not publish the live position of a train, so the marker shows its last detected station. Stations without coordinates are listed below the map.</string>

@@ -215,17 +215,13 @@ private val PARTIAL_STATIONS = Regex("cancellat\\w* da (.+?) a (.+?)(?:\\.|$)", 
 fun partialCancellationEnd(notice: String): String? =
     PARTIAL_STATIONS.find(notice)?.groupValues?.get(2)?.trim()
 
-/** Marks the stops after the "da" station up to and including the "a" station as suppressed. */
-private fun markPartiallyCancelledStops(stops: List<TrainStop>, notice: String?): List<TrainStop> {
-    val match = notice?.let { PARTIAL_STATIONS.find(it) } ?: return stops
+private fun cancelledSection(stops: List<TrainStop>, notice: String?): IntRange? {
+    val match = notice?.let { PARTIAL_STATIONS.find(it) } ?: return null
     val from = match.groupValues[1].trim()
     val to = match.groupValues[2].trim()
     val fromIndex = stops.indexOfFirst { it.station.equals(from, ignoreCase = true) }
     val toIndex = stops.indexOfFirst { it.station.equals(to, ignoreCase = true) }
-    if (fromIndex < 0 || toIndex <= fromIndex) return stops
-    return stops.mapIndexed { i, stop ->
-        if (i in (fromIndex + 1)..toIndex) stop.copy(suppressed = true) else stop
-    }
+    return if (fromIndex >= 0 && toIndex > fromIndex) fromIndex..toIndex else null
 }
 
 
@@ -234,6 +230,9 @@ fun parseTrainStatus(text: String): TrainStatus {
     val o = json.parseToJsonElement(text).jsonObject
     val regular = o.array("fermate").map { parseStop(it, suppressed = false) }
     val suppressed = o.array("fermateSoppresse").map { parseStop(it, suppressed = true) }
+    val stops = (regular + suppressed).sortedBy { it.first }.map { it.second }
+    val notice = partialCancellation(o)
+    val section = cancelledSection(stops, notice)
     return TrainStatus(
         number = o.str("numeroTreno").orEmpty(),
         category = o.str("categoriaDescrizione")?.trim()?.takeIf { it.isNotEmpty() }
@@ -247,12 +246,12 @@ fun parseTrainStatus(text: String): TrainStatus {
         arrived = o.bool("arrivato") ?: false,
         notDeparted = o.bool("nonPartito") == true,
         fullName = o.str("compNumeroTreno")?.trim()?.takeIf { it.isNotEmpty() },
-        stops = markPartiallyCancelledStops(
-            (regular + suppressed).sortedBy { it.first }.map { it.second },
-            partialCancellation(o),
-        ),
+        stops = stops.mapIndexed { index, stop ->
+            if (section != null && index > section.first && index <= section.last) stop.copy(suppressed = true) else stop
+        },
         cancelled = isCancelled(o),
-        partialCancellation = partialCancellation(o),
+        partialCancellation = notice,
+        cancelledSection = section,
     )
 }
 

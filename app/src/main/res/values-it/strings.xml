@@ -124,6 +124,7 @@
     <string name="map_title">Treno %1$s · Mappa</string>
     <string name="map_legend_passed">Già passate</string>
     <string name="map_legend_upcoming">Prossime</string>
+    <string name="map_legend_cancelled">Soppresse</string>
     <string name="map_legend_me">Tu</string>
     <string name="map_not_a_stop">Non è una fermata: il treno passa senza fermarsi. Rilevato alle %1$s</string>
     <string name="map_note">ViaggiaTreno non pubblica la posizione in tempo reale del treno, quindi il segnaposto indica l\'ultima stazione rilevata. Le stazioni senza coordinate sono elencate sotto la mappa.</string>

@@ -23,6 +23,8 @@ import it.trenilive.data.watchLocation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -182,7 +184,7 @@ fun TrainMapScreen(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun TrainMapContent(
     status: TrainStatus,
@@ -232,15 +234,18 @@ private fun TrainMapContent(
             }
             Text(stringResource(R.string.map_attribution), style = MaterialTheme.typography.labelSmall)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            LegendDot(PassedStopColor)
-            Text(stringResource(R.string.map_legend_passed), style = MaterialTheme.typography.bodySmall)
-            LegendDot(UpcomingStopColor)
-            Text(stringResource(R.string.map_legend_upcoming), style = MaterialTheme.typography.bodySmall)
-            if (me != null) {
-                LegendDot(MyPositionColor)
-                Text(stringResource(R.string.map_legend_me), style = MaterialTheme.typography.bodySmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            MapLegendItem(PassedStopColor, stringResource(R.string.map_legend_passed))
+            MapLegendItem(UpcomingStopColor, stringResource(R.string.map_legend_upcoming))
+            if (states.any { it.cancelled }) {
+                MapLegendItem(CancelledStopColor, stringResource(R.string.map_legend_cancelled))
             }
+            if (me != null) {
+                MapLegendItem(MyPositionColor, stringResource(R.string.map_legend_me))
+            }
+        }
+        status.partialCancellation?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
         status.lastStation?.let { last ->
             Text(
@@ -271,9 +276,18 @@ private fun TrainMapContent(
                     onLongClick = stop.code?.let { code -> { onOpenStation(Station(stop.station, code)) } },
                     note = if (located) null else stringResource(R.string.map_no_position_stop),
                     notDeparted = status.notDeparted,
+                    cancelled = states[index].cancelled,
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun MapLegendItem(color: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        LegendDot(color)
+        Text(label, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -283,7 +297,12 @@ private const val PastDetectedKm = 0.3
 /** A station between two listed stops, placed on the track at the nearest vertex. */
 internal data class DetectedStation(val point: GeoPoint, val position: TrackPosition, val name: String, val detectedMillis: Long?)
 
-internal data class RouteLine(val points: List<GeoPoint>, val passed: Boolean, val approximate: Boolean = false)
+internal data class RouteLine(
+    val points: List<GeoPoint>,
+    val passed: Boolean,
+    val approximate: Boolean = false,
+    val cancelled: Boolean = false,
+)
 
 internal fun routeLines(
     located: List<Pair<Int, GeoPoint>>,
@@ -291,12 +310,18 @@ internal fun routeLines(
     legs: List<List<GeoPoint>?>,
     departedIndex: Int,
     detections: List<DetectedStation>,
+    cancelledSection: IntRange? = null,
+    cancelled: Boolean = false,
 ): List<RouteLine> {
     val lines = mutableListOf<RouteLine>()
+    val lastPassedIndex = states.indexOfLast { it.passed }
     located.zipWithNext().forEachIndexed { leg, (from, to) ->
         val railTrack = legs.getOrNull(leg)
         val track = railTrack ?: listOf(from.second, to.second)
-        lines += RouteLine(track, passed = states[to.first].passed, approximate = railTrack == null)
+        val cancelledLeg = cancelled || (cancelledSection != null &&
+            from.first >= cancelledSection.first && to.first <= cancelledSection.last)
+        lines += RouteLine(track, passed = !cancelledLeg && to.first <= lastPassedIndex, approximate = railTrack == null, cancelled = cancelledLeg)
+        if (cancelledLeg) return@forEachIndexed
         if (from.first == departedIndex && detections.none { it.position.leg == leg }) {
             lines += RouteLine(track.take(maxOf(2, track.size / 10)), passed = true)
         }
@@ -304,7 +329,7 @@ internal fun routeLines(
             lines += RouteLine(travelledThrough(track, between.position.vertex, between.point, PastDetectedKm), passed = true)
         }
     }
-    return lines.sortedBy { it.passed }
+    return lines.sortedBy { if (it.passed) 1 else 0 }
 }
 
 /**
@@ -366,10 +391,14 @@ private fun RouteMap(
             map.overlays.clear()
             val points = located.map { (_, p) -> OsmPoint(p.lat, p.lon) }
             val departedIndex = status.stops.indexOfLast { it.departureActualMillis != null }
-            routeLines(located, states, legs, departedIndex, detections).forEach { segment ->
+            routeLines(located, states, legs, departedIndex, detections, status.cancelledSection, status.cancelled).forEach { segment ->
                 val line = Polyline(map).apply {
                     setPoints(segment.points.map { OsmPoint(it.lat, it.lon) })
-                    outlinePaint.color = colorArgb(if (segment.passed) PassedStopColor else UpcomingStopColor)
+                    outlinePaint.color = colorArgb(when {
+                        segment.cancelled -> CancelledStopColor
+                        segment.passed -> PassedStopColor
+                        else -> UpcomingStopColor
+                    })
                     outlinePaint.strokeWidth = 12f
                     if (segment.approximate) outlinePaint.pathEffect = DashPathEffect(floatArrayOf(24f, 18f), 0f)
                     // Only station markers should respond to taps; the route line has no info to show.
@@ -381,6 +410,7 @@ private fun RouteMap(
                 val isLast = index == lastIndex
                 val size = if (isLast) 40 else 26
                 val color = when {
+                    states[index].cancelled -> CancelledStopColor
                     states[index].passed -> PassedStopColor
                     else -> UpcomingStopColor
                 }

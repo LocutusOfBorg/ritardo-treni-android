@@ -179,6 +179,7 @@ private val timeFormat = SimpleDateFormat("HH:mm", Locale.ITALY).apply {
 /** Colours of passed and upcoming stops, shared by the map markers and the stop cards. */
 val PassedStopColor = Color(0xFFA5D6A7)
 val UpcomingStopColor = Color(0xFFFFB300)
+val CancelledStopColor = Color(0xFFC62828)
 
 /** A stop in a route list, with a dot in the same colour as its map marker. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -191,6 +192,7 @@ fun StopCard(
     onLongClick: (() -> Unit)? = null,
     note: String? = null,
     notDeparted: Boolean = false,
+    cancelled: Boolean = stop.suppressed,
 ) {
     Card(
         Modifier.fillMaxWidth().combinedClickable(
@@ -207,18 +209,25 @@ fun StopCard(
         ) {
             Box(
                 Modifier.padding(end = 10.dp).size(12.dp)
-                    .background(if (passed) PassedStopColor else UpcomingStopColor, CircleShape),
+                    .background(
+                        when {
+                            cancelled -> CancelledStopColor
+                            passed -> PassedStopColor
+                            else -> UpcomingStopColor
+                        },
+                        CircleShape,
+                    ),
             )
             Column(Modifier.weight(1f)) {
                 Text(
                     stop.station,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (stop.suppressed) Color(0xFFC62828) else Color.Unspecified,
+                    color = if (cancelled) CancelledStopColor else Color.Unspecified,
                 )
-                StopDetails(stop, notDeparted, delayMin)
+                StopDetails(stop, notDeparted, delayMin, cancelled)
                 if (note != null) Text(note, style = MaterialTheme.typography.bodySmall)
             }
-            if (!stop.suppressed) DelayChip(delayMin, modifier = Modifier.width(96.dp))
+            if (!cancelled) DelayChip(delayMin, modifier = Modifier.width(96.dp))
         }
     }
 }
@@ -236,8 +245,8 @@ fun formatDate(millis: Long?): String? = millis?.takeIf { it > 0 }?.let { dateFo
  * the departure has no actual time yet, so only the scheduled one is shown.
  */
 @Composable
-fun StopDetails(stop: TrainStop, notDeparted: Boolean = false, delayMin: Int? = null) {
-    if (stop.suppressed) {
+fun StopDetails(stop: TrainStop, notDeparted: Boolean = false, delayMin: Int? = null, cancelled: Boolean = stop.suppressed) {
+    if (cancelled) {
         Text(stringResource(R.string.stop_cancelled), style = MaterialTheme.typography.bodySmall)
         return
     }

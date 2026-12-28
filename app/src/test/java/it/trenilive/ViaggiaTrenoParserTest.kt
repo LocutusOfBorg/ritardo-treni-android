@@ -11,6 +11,7 @@ import it.trenilive.api.parseTrainAutocomplete
 import it.trenilive.api.parseTrainSearch
 import it.trenilive.api.parseTrainStatus
 import it.trenilive.domain.GeoPoint
+import it.trenilive.domain.stopStates
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -183,6 +184,27 @@ class ViaggiaTrenoParserTest {
             """.trimIndent(),
         )
         assertEquals(listOf(false, false, true, true), status.stops.map { it.suppressed })
+        assertEquals(1..3, status.cancelledSection)
+    }
+
+    @Test
+    fun cancelledSectionAfterEarlyArrivalIsNotMarkedPassed() {
+        val status = parseTrainStatus(
+            """
+            {"numeroTreno":26406,"arrivato":true,"stazioneUltimoRilevamento":"CARMAGNOLA","provvedimento":2,
+             "subTitle":"Treno cancellato da CARMAGNOLA a ALBA. Arriva a CARMAGNOLA",
+             "fermate":[
+               {"stazione":"CIRIE'","progressivo":1,"effettiva":1},
+               {"stazione":"CARMAGNOLA","progressivo":2,"effettiva":2},
+               {"stazione":"BRA","progressivo":3},
+               {"stazione":"ALBA","progressivo":4}
+             ]}
+            """.trimIndent(),
+        )
+        val states = status.stopStates()
+        assertEquals(1..3, status.cancelledSection)
+        assertEquals(listOf(true, true, false, false), states.map { it.passed })
+        assertEquals(listOf(false, false, true, true), states.map { it.cancelled })
     }
 
     @Test

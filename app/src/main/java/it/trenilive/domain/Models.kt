@@ -116,6 +116,8 @@ data class TrainStatus(
     val cancelled: Boolean = false,
     /** ViaggiaTreno's notice when only part of the run is cancelled, e.g. "Treno cancellato da A a B". */
     val partialCancellation: String? = null,
+    /** Indices of the start and end stops of a known cancelled section, inclusive. */
+    val cancelledSection: IntRange? = null,
     /** Scheduled time at the station the status was read from (Italo board fallback only). */
     val scheduledMillis: Long? = null,
     val platform: String? = null,
@@ -141,7 +143,7 @@ private val INTERCITY_CATEGORIES = setOf("IC", "EC", "ICN", "EN", "INTERCITY", "
 private val REGIONAL_CATEGORIES = setOf("RV", "R", "RE", "LEC", "S")
 
 /** Whether a stop is already passed, and the delay to show for it. */
-data class StopState(val passed: Boolean, val delayMin: Int?)
+data class StopState(val passed: Boolean, val delayMin: Int?, val cancelled: Boolean = false)
 
 /**
  * Index of the stop where the train was last detected, or -1. ViaggiaTreno spells some station names
@@ -161,15 +163,18 @@ internal fun comparableName(name: String): String =
  */
 fun TrainStatus.stopStates(now: Long = System.currentTimeMillis()): List<StopState> {
     val lastIndex = lastDetectedIndex()
-    val lastReachedIndex = maxOf(lastIndex, stops.indexOfLast { it.actualMillis != null })
+    val lastReachedIndex = maxOf(lastIndex, stops.indexOfLast { !it.suppressed && it.actualMillis != null })
     val checkpointDelay = stops.getOrNull(lastIndex)?.delayMin ?: delayMin
     // Without a known position (Italo), a stop counts as passed once its scheduled time plus delay is past.
     val byTime = lastStation == null
     return stops.mapIndexed { index, stop ->
         val timePassed = byTime && stop.scheduledMillis != null &&
             stop.scheduledMillis + (checkpointDelay ?: 0) * 60_000L <= now
-        val passed = arrived || index <= lastReachedIndex || timePassed
-        StopState(passed, if (passed) stop.delayMin else checkpointDelay)
+        val cancelledStop = cancelled || stop.suppressed
+        val passed = !cancelledStop && (
+            (arrived && (lastIndex < 0 || index <= lastIndex)) || index <= lastReachedIndex || timePassed
+        )
+        StopState(passed, if (passed) stop.delayMin else checkpointDelay, cancelledStop)
     }
 }
 
