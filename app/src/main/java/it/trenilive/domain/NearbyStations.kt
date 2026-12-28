@@ -10,14 +10,31 @@ data class LocatedStation(val station: Station, val location: GeoPoint)
 
 data class NearbyStation(val station: Station, val km: Double)
 
-/** Parses `code,name,lat,lon` lines. Malformed lines are skipped. */
-fun parseStationCatalogue(csv: String): List<LocatedStation> = csv.lineSequence().mapNotNull { line ->
-    val parts = line.split(',')
-    if (parts.size != 4) return@mapNotNull null
-    val lat = parts[2].toDoubleOrNull() ?: return@mapNotNull null
-    val lon = parts[3].toDoubleOrNull() ?: return@mapNotNull null
-    LocatedStation(Station(parts[1], parts[0]), GeoPoint(lat, lon))
-}.toList()
+data class ParsedStationCatalogue(val namesByCode: Map<String, String>, val located: List<LocatedStation>)
+
+/** Parses `code,name,lat,lon` lines; both coordinates may be blank when the position is unknown. */
+fun parseStationCatalogue(csv: String): ParsedStationCatalogue {
+    val names = mutableMapOf<String, String>()
+    val located = mutableListOf<LocatedStation>()
+    csv.lineSequence().forEach { line ->
+        val parts = line.split(',')
+        if (parts.size != 4) return@forEach
+        val code = parts[0].trim()
+        val name = parts[1].trim()
+        val latText = parts[2].trim()
+        val lonText = parts[3].trim()
+        if (code.isEmpty() || name.isEmpty()) return@forEach
+        if (latText.isEmpty() && lonText.isEmpty()) {
+            names[code] = name
+        } else {
+            val lat = latText.toDoubleOrNull() ?: return@forEach
+            val lon = lonText.toDoubleOrNull() ?: return@forEach
+            names[code] = name
+            located.add(LocatedStation(Station(name, code), GeoPoint(lat, lon)))
+        }
+    }
+    return ParsedStationCatalogue(names, located)
+}
 
 /** The [limit] stations closest to [from], nearest first. */
 fun nearestStations(catalogue: List<LocatedStation>, from: GeoPoint, limit: Int): List<NearbyStation> =

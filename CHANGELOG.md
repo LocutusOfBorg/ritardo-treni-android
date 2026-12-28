@@ -2,6 +2,7 @@
 
 ## 0.50 (versionCode 50)
 
+- Add missing ViaggiaTreno station names and codes to the offline catalogue; stations without verified coordinates are excluded from nearby results.
 - Merge an old Italo recent entry with its uniquely matching station-backed entry.
 - Show origin names for saved trains when the station is missing from the offline catalogue, including Ciriè.
 - Keep the selected station for Italo trains when live details are unavailable, and identify missing intermediate stops.

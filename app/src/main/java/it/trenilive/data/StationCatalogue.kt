@@ -12,7 +12,6 @@ import android.os.Looper
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import it.trenilive.domain.GeoPoint
-import it.trenilive.domain.LocatedStation
 import it.trenilive.domain.NearbyStation
 import it.trenilive.domain.catalogueLocation
 import it.trenilive.domain.nearestStations
@@ -22,22 +21,22 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-/** Station coordinates bundled in assets/stations.csv, parsed on first use. */
+/** Station names and available coordinates bundled in assets/stations.csv, parsed on first use. */
 class StationCatalogue(private val context: Context) {
-    private val stations: List<LocatedStation> by lazy {
+    private val catalogue by lazy {
         parseStationCatalogue(context.assets.open(FILE).bufferedReader().use { it.readText() })
     }
 
     suspend fun nearest(from: GeoPoint, limit: Int): List<NearbyStation> = withContext(Dispatchers.Default) {
-        nearestStations(stations, from, limit)
+        nearestStations(catalogue.located, from, limit)
     }
 
     suspend fun location(name: String): GeoPoint? = withContext(Dispatchers.Default) {
-        catalogueLocation(stations, name)
+        catalogueLocation(catalogue.located, name)
     }
 
     suspend fun namesByCode(): Map<String, String> = withContext(Dispatchers.Default) {
-        stations.associate { it.station.code to it.station.name }
+        catalogue.namesByCode
     }
 
     private companion object {
