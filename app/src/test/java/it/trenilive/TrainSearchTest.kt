@@ -7,6 +7,8 @@ import it.trenilive.domain.ITALO_ORIGIN
 import it.trenilive.domain.ITALO_STATION_PREFIX
 import it.trenilive.domain.Station
 import it.trenilive.domain.TrainRef
+import it.trenilive.domain.stopStates
+import it.trenilive.ui.refOf
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -16,6 +18,8 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class TrainSearchTest {
@@ -102,5 +106,99 @@ class TrainSearchTest {
         assertEquals("SALERNO", status.origin)
         assertEquals("TORINO PORTA NUOVA", status.destination)
         assertEquals(listOf("SALERNO", "MILANO CENTRALE", "TORINO PORTA NUOVA"), status.stops.map { it.station })
+    }
+
+    @Test
+    fun emptyItaloRouteKeepsBoardStationAndCanBeReopened() = runBlocking {
+        val stations = """
+            {"stations":[
+              {"name":"Salerno","stationCode":"SAL","isItaloStation":true},
+              {"name":"Torino Porta Nuova","stationCode":"TOP","isItaloStation":true}]}
+        """.trimIndent()
+        val board = """
+            {"IsEmpty":false,
+             "ListaTreniArrivo":[{"Numero":"9916","DescrizioneLocalita":"Salerno","OraPassaggio":"13:30",
+               "Ritardo":0,"InfoRoute":""}],
+             "ListaTreniPartenza":[]}
+        """.trimIndent()
+        fun repository() = TreniRepository(
+            viaggiaTreno = ViaggiaTrenoApi(client { error("Unexpected ViaggiaTreno request") }),
+            italo = ItaloApi(client { path ->
+                when {
+                    path.endsWith("/getStations") -> stations
+                    path.endsWith("/RicercaTrenoService") -> """{"IsEmpty":true}"""
+                    path.endsWith("/RicercaStazioneService") -> board
+                    else -> error("Unexpected Italo endpoint: $path")
+                }
+            }),
+        )
+        val repo = repository()
+        val entry = repo.stationBoard(Station("TORINO PORTA NUOVA", "ITALO:TOP"), arrival = true).single()
+        val ref = refOf(entry)!!
+        assertEquals(TrainRef("9916", "ITALO:TOP", 0L), ref)
+        val legacy = repo.trainStatus(TrainRef("9916", ITALO_ORIGIN, 0L))
+        val reopened = repository().trainStatus(ref)
+        for (status in listOf(legacy, reopened)) {
+            assertEquals(listOf("SALERNO", "TORINO PORTA NUOVA"), status.stops.map { it.station })
+            assertEquals("ITALO:TOP", status.stops.last().code)
+            assertTrue(status.stops.last().arrivalScheduledMillis != null)
+            assertTrue(status.stops.all { it.actualMillis == null })
+            assertTrue(status.boardForecast)
+            assertTrue(status.boardRouteUnavailable)
+            assertFalse(status.arrived)
+            assertFalse(status.notDeparted)
+            assertNull(status.lastStation)
+            assertTrue(status.stopStates(now = Long.MAX_VALUE).none { it.passed })
+        }
+    }
+
+    @Test
+    fun emptyItaloDepartureRouteIncludesKnownDestination() = runBlocking {
+        val stations = """
+            {"stations":[
+              {"name":"Salerno","stationCode":"SAL","isItaloStation":true},
+              {"name":"Torino Porta Nuova","stationCode":"TOP","isItaloStation":true}]}
+        """.trimIndent()
+        val repository = TreniRepository(
+            viaggiaTreno = ViaggiaTrenoApi(client { error("Unexpected ViaggiaTreno request") }),
+            italo = ItaloApi(client { path ->
+                when {
+                    path.endsWith("/getStations") -> stations
+                    path.endsWith("/RicercaTrenoService") -> """{"IsEmpty":true}"""
+                    path.endsWith("/RicercaStazioneService") -> """
+                        {"IsEmpty":false,"ListaTreniArrivo":[],
+                         "ListaTreniPartenza":[{"Numero":"9916","DescrizioneLocalita":"Torino Porta Nuova",
+                         "OraPassaggio":"06:20","Ritardo":0,"InfoRoute":""}]}
+                    """.trimIndent()
+                    else -> error("Unexpected Italo endpoint: $path")
+                }
+            }),
+        )
+        val status = repository.trainStatus(TrainRef("9916", "ITALO:SAL", 0L))
+        assertEquals(listOf("SALERNO", "TORINO PORTA NUOVA"), status.stops.map { it.station })
+        assertEquals("ITALO:TOP", status.stops.last().code)
+        assertTrue(status.boardRouteUnavailable)
+    }
+
+    @Test
+    fun boardEntryKeepsLegacyReferenceWhenLiveDetailsAreAvailable() = runBlocking {
+        val repository = TreniRepository(
+            viaggiaTreno = ViaggiaTrenoApi(client { error("Unexpected ViaggiaTreno request") }),
+            italo = ItaloApi(client { path ->
+                when {
+                    path.endsWith("/RicercaTrenoService") -> """
+                        {"IsEmpty":false,"TrainSchedule":{"TrainNumber":"9916",
+                         "DepartureStationDescription":"Salerno","ArrivalStationDescription":"Torino Porta Nuova"}}
+                    """.trimIndent()
+                    path.endsWith("/RicercaStazioneService") -> """
+                        {"IsEmpty":false,"ListaTreniArrivo":[{"Numero":"9916","DescrizioneLocalita":"Salerno",
+                         "OraPassaggio":"13:30","Ritardo":0}],"ListaTreniPartenza":[]}
+                    """.trimIndent()
+                    else -> error("Unexpected Italo endpoint: $path")
+                }
+            }),
+        )
+        val entry = repository.stationBoard(Station("TORINO PORTA NUOVA", "ITALO:TOP"), arrival = true).single()
+        assertEquals(TrainRef("9916", ITALO_ORIGIN, 0L), refOf(entry))
     }
 }

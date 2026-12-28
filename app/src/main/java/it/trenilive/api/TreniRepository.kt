@@ -121,7 +121,7 @@ class TreniRepository(
                         ?: italoOrigin(entry.trainNumber, entry.route.map { it.station }),
                     destination = status?.destination ?: knownDestination ?: boardDestination,
                     stop = stop,
-                    italoBoardStationCode = station.code,
+                    italoBoardStationCode = station.code.takeIf { status == null },
                 )
                 val scheduled = entry.scheduledMillis
                 if (scheduled == null || scheduled > now + ACTUAL_LOOKAHEAD_MS || scheduled < now - ACTUAL_LOOKBACK_MS) {

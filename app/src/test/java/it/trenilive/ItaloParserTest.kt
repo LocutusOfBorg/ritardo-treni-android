@@ -200,6 +200,7 @@ class ItaloParserTest {
         assertEquals(italoTimeMillis("13:21", day), status.stops[2].arrivalScheduledMillis)
         assertEquals(italoTimeMillis("13:34", day), status.stops[2].departureScheduledMillis)
         assertTrue(status.boardForecast)
+        assertFalse(status.boardRouteUnavailable)
         assertTrue(status.stops.all { it.actualMillis == null })
         assertTrue(status.stopStates(now = Long.MAX_VALUE).none { it.passed })
         assertNull(italoBoardTrain("9999", ItaloStation("Milano Centrale", "MC_"), board))
