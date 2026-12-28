@@ -2,6 +2,7 @@
 
 ## 0.50 (versionCode 50)
 
+- Show origin names for saved trains when the station is missing from the offline catalogue, including Ciriè.
 - Keep the selected station for Italo trains when live details are unavailable, and identify missing intermediate stops.
 - Show origin stations for recent and favourite trains to distinguish trains with the same number.
 - Allow an Italo train missing from live search to be looked up on a selected station board.

@@ -46,6 +46,32 @@ class TrainSearchTest {
     }
 
     @Test
+    fun missingCatalogueOriginUsesTheMatchingTrainAndStationCode() = runBlocking {
+        val repository = TreniRepository(
+            viaggiaTreno = ViaggiaTrenoApi(client {
+                """
+                26406 - TORINO PORTA NUOVA - 28/12/26|26406-S00219-1798412400000
+                26406 - CIRIE' - 28/12/26|26406-S00090-1798412400000
+                """.trimIndent()
+            }),
+            italo = ItaloApi(client { error("Unexpected Italo request") }),
+        )
+        assertEquals("CIRIE'", repository.findTrainOrigin(TrainRef("26406", "S00090", 0L)))
+        assertNull(repository.findTrainOrigin(TrainRef("26406", "S99999", 0L)))
+    }
+
+    @Test
+    fun missingCatalogueOriginPropagatesNetworkErrors() {
+        val repository = TreniRepository(
+            viaggiaTreno = ViaggiaTrenoApi(client { throw IOException("ViaggiaTreno unavailable") }),
+        )
+        val error = assertThrows(IOException::class.java) {
+            runBlocking { repository.findTrainOrigin(TrainRef("26406", "S00090", 0L)) }
+        }
+        assertEquals("ViaggiaTreno unavailable", error.message)
+    }
+
+    @Test
     fun fallsBackToItaloAndReportsNoResults() = runBlocking {
         val viaggiaTreno = ViaggiaTrenoApi(client { "" })
         val found = TreniRepository(

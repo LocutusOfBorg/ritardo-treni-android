@@ -155,7 +155,7 @@ fun TrainsScreen(
                     )
                 }
                 items(favourites) { ref ->
-                    HistoryTrainCard(ref, stationNames, onClick = { onOpenTrain(ref) }, onLongClick = { pendingFavourite = ref })
+                    HistoryTrainCard(repo, ref, stationNames, onClick = { onOpenTrain(ref) }, onLongClick = { pendingFavourite = ref })
                 }
             }
             val recentOnly = recents.filterNot { it.ref in favourites }
@@ -167,7 +167,7 @@ fun TrainsScreen(
                     )
                 }
                 items(recentOnly) { recent ->
-                    HistoryTrainCard(recent.ref, stationNames, onClick = { onOpenTrain(recent.ref) }, onLongClick = { pendingRemove = recent })
+                    HistoryTrainCard(repo, recent.ref, stationNames, onClick = { onOpenTrain(recent.ref) }, onLongClick = { pendingRemove = recent })
                 }
             }
         }
@@ -177,11 +177,16 @@ fun TrainsScreen(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HistoryTrainCard(
+    repo: TreniRepository,
     ref: TrainRef,
     stationNames: Load<Map<String, String>>,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
+    val isItalo = ref.originCode == ITALO_ORIGIN || ref.originCode.startsWith(ITALO_STATION_PREFIX)
+    val onlineOrigin = if (stationNames is Load.Ok && ref.originCode !in stationNames.value && !isItalo) {
+        rememberLoad(ref.number, ref.originCode) { repo.findTrainOrigin(ref) }
+    } else null
     Card(Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
         Column(Modifier.padding(16.dp)) {
             Text(
@@ -190,14 +195,13 @@ private fun HistoryTrainCard(
                 style = MaterialTheme.typography.titleMedium,
             )
             if (stationNames is Load.Ok) {
-                val origin = stationNames.value[ref.originCode] ?: if (
-                    ref.originCode == ITALO_ORIGIN || ref.originCode.startsWith(ITALO_STATION_PREFIX)
-                ) {
+                val origin = stationNames.value[ref.originCode] ?: (onlineOrigin as? Load.Ok)?.value ?: if (isItalo) {
                     stringResource(R.string.not_available)
                 } else {
                     stringResource(R.string.station_code, ref.originCode)
                 }
                 Text(stringResource(R.string.train_from_origin, origin), style = MaterialTheme.typography.bodySmall)
+                if (onlineOrigin is Load.Failed) ErrorText(onlineOrigin.message)
             }
         }
     }

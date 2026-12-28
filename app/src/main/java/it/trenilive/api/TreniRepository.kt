@@ -232,6 +232,12 @@ class TreniRepository(
         )
     }
 
+    /** Finds the name for a saved ViaggiaTreno origin absent from the offline catalogue. */
+    suspend fun findTrainOrigin(ref: TrainRef): String? =
+        viaggiaTreno.searchTrain(ref.number)
+            .firstOrNull { it.number == ref.number && it.originCode == ref.originCode && it.origin.isNotBlank() }
+            ?.origin
+
     /** Searches one explicitly selected Italo station when its train lookup has no result. */
     suspend fun findItaloTrainAtStation(number: String, station: Station): List<TrainSearchResult> {
         val italoStation = italo.findStation(station.name) ?: return emptyList()
