@@ -1,11 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.50 (versionCode 50)
 
 - Show origin stations for recent and favourite trains to distinguish trains with the same number.
 - Allow an Italo train missing from live search to be looked up on a selected station board.
-
-## 0.50 (versionCode 50)
 
 - Add train-number search to the Trains tab.
 - Show cancelled stops and confirmed cancelled route sections in red instead of green.

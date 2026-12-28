@@ -353,6 +353,9 @@ private fun TrainStatusContent(status: TrainStatus, onOpenStation: (Station) -> 
                     if (status.boardForecast) {
                         Text(stringResource(R.string.italo_board_forecast), style = MaterialTheme.typography.bodySmall)
                     }
+                    if (status.boardRouteUnavailable) {
+                        Text(stringResource(R.string.italo_board_route_unavailable), style = MaterialTheme.typography.bodySmall)
+                    }
                     OutlinedButton(onClick = onOpenMap) { Text(stringResource(R.string.open_map)) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         DelayChip(status.delayMin)

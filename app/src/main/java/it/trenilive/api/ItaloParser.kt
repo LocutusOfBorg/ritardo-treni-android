@@ -175,6 +175,7 @@ fun italoBoardTrain(number: String, station: ItaloStation, board: ItaloBoard): T
         scheduledMillis = entry.scheduledMillis,
         platform = entry.platform?.takeIf { it.isNotBlank() && it != "N/A" },
         boardForecast = true,
+        boardRouteUnavailable = arrival?.route.isNullOrEmpty() && departure?.route.isNullOrEmpty(),
     )
 }
 

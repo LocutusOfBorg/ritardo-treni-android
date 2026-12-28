@@ -41,6 +41,7 @@ import it.trenilive.api.TreniRepository
 import it.trenilive.api.partialCancellationEnd
 import it.trenilive.domain.BoardEntry
 import it.trenilive.domain.ITALO_ORIGIN
+import it.trenilive.domain.ITALO_STATION_PREFIX
 import it.trenilive.domain.Station
 import it.trenilive.domain.TrainRef
 import it.trenilive.domain.TrainType
@@ -164,10 +165,14 @@ fun StationBoardScreen(
 }
 
 /** The train reference a board row opens and monitors, or null when its origin is unknown. */
-private fun refOf(entry: BoardEntry): TrainRef? {
+internal fun refOf(entry: BoardEntry): TrainRef? {
     val origin = entry.originCode ?: return null
     return when {
-        origin == ITALO_ORIGIN -> TrainRef(entry.trainNumber, origin, 0L)
+        origin == ITALO_ORIGIN -> TrainRef(
+            entry.trainNumber,
+            entry.italoBoardStationCode?.let { ITALO_STATION_PREFIX + it } ?: origin,
+            0L,
+        )
         else -> entry.departureDateMillis?.let { TrainRef(entry.trainNumber, origin, it) }
     }
 }

@@ -38,6 +38,7 @@
     <string name="train_search_station_empty">No matching Italo train found here, or this station is not served by Italo.</string>
     <string name="train_search_no_stations">No stations found.</string>
     <string name="italo_board_forecast">Italo station-board forecast; live position and actual times are unavailable.</string>
+    <string name="italo_board_route_unavailable">Italo did not provide the intermediate stops; only known stations are shown.</string>
     <string name="trains_intro">Delay, stops and platforms for the train on its run today.</string>
     <string name="recent_trains">Recent</string>
     <string name="recent_stations">Recent stations</string>

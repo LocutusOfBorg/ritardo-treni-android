@@ -38,6 +38,7 @@
     <string name="train_search_station_empty">Nessun treno Italo trovato qui, oppure la stazione non è servita da Italo.</string>
     <string name="train_search_no_stations">Nessuna stazione trovata.</string>
     <string name="italo_board_forecast">Previsione dal tabellone Italo; posizione e orari effettivi non disponibili.</string>
+    <string name="italo_board_route_unavailable">Italo non ha fornito le fermate intermedie; sono mostrate solo le stazioni note.</string>
     <string name="trains_intro">Ritardo, fermate e binari del treno nella corsa di oggi.</string>
     <string name="recent_trains">Recenti</string>
     <string name="recent_stations">Stazioni recenti</string>

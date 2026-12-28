@@ -48,6 +48,8 @@ data class BoardEntry(
     val origin: String? = null,
     /** The train's last station ("per"). Null when the feed does not give it. */
     val destination: String? = null,
+    /** Italo station whose board supplied this entry, when known. */
+    val italoBoardStationCode: String? = null,
 )
 
 /** Italo board-backed references use [ITALO_STATION_PREFIX] followed by the board station code. */
@@ -123,6 +125,8 @@ data class TrainStatus(
     val platform: String? = null,
     /** A station board supplies forecasts, not a confirmed train position. */
     val boardForecast: Boolean = false,
+    /** The board did not provide the intermediate route. */
+    val boardRouteUnavailable: Boolean = false,
 )
 
 /** Filter groups for train types. */

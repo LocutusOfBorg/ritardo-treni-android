@@ -103,7 +103,7 @@ fun TrainMapScreen(
     val data = rememberLoad(ref.number, ref.originCode, ref.departureMillis, refresher = refresher) {
         val status = repo.trainStatus(ref)
         val locations = repo.stopLocations(status.stops)
-        val legs = repo.railLegs(locations.filterNotNull())
+        val legs = if (status.boardRouteUnavailable) emptyList() else repo.railLegs(locations.filterNotNull())
         // The last detection can be a station that is not in the stop list; it is then placed from the catalogue.
         val detected = status.lastStation?.takeIf { status.lastDetectedIndex() < 0 }?.let { catalogue.location(it) }
         MapLoad(status, locations, legs, rememberNonStops("${ref.number}/${ref.departureMillis}", status, detected, legs))
@@ -251,6 +251,9 @@ private fun TrainMapContent(
         if (status.boardForecast) {
             Text(stringResource(R.string.italo_board_forecast), style = MaterialTheme.typography.bodySmall)
         }
+        if (status.boardRouteUnavailable) {
+            Text(stringResource(R.string.italo_board_route_unavailable), style = MaterialTheme.typography.bodySmall)
+        }
         status.lastStation?.let { last ->
             Text(
                 stringResource(R.string.train_title, status.number),
@@ -395,7 +398,9 @@ private fun RouteMap(
             map.overlays.clear()
             val points = located.map { (_, p) -> OsmPoint(p.lat, p.lon) }
             val departedIndex = status.stops.indexOfLast { it.departureActualMillis != null }
-            routeLines(located, states, legs, departedIndex, detections, status.cancelledSection, status.cancelled).forEach { segment ->
+            val lines = if (status.boardRouteUnavailable) emptyList()
+                else routeLines(located, states, legs, departedIndex, detections, status.cancelledSection, status.cancelled)
+            lines.forEach { segment ->
                 val color = when {
                     segment.cancelled -> CancelledStopColor
                     segment.passed -> PassedTrackColor
