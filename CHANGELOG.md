@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Keep the app's navigation and content above the on-screen keyboard in edge-to-edge layouts.
+
 ## 0.52 (versionCode 52)
 
 - Browse stations with known coordinates on a clickable, clustered map.
