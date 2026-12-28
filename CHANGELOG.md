@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Show origin stations for recent and favourite trains to distinguish trains with the same number.
+- Allow an Italo train missing from live search to be looked up on a selected station board.
 
 ## 0.50 (versionCode 50)
 

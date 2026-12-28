@@ -39,6 +39,7 @@ import it.trenilive.R
 import it.trenilive.api.TreniRepository
 import it.trenilive.data.StationCatalogue
 import it.trenilive.domain.ITALO_ORIGIN
+import it.trenilive.domain.ITALO_STATION_PREFIX
 import it.trenilive.domain.RecentTrain
 import it.trenilive.domain.Station
 import it.trenilive.domain.TrainRef
@@ -133,7 +134,7 @@ fun TrainsScreen(
                     Load.Loading -> CenteredProgress()
                     is Load.Failed -> ErrorText(state.message)
                     is Load.Ok -> if (state.value.isEmpty()) {
-                        Text(stringResource(R.string.train_search_empty), style = MaterialTheme.typography.bodyMedium)
+                        ItaloStationFallback(trimmed, repo, onOpenTrain)
                     } else {
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(state.value) { result -> TrainResultCard(result, onOpenTrain) }
@@ -189,12 +190,70 @@ private fun HistoryTrainCard(
                 style = MaterialTheme.typography.titleMedium,
             )
             if (stationNames is Load.Ok) {
-                val origin = stationNames.value[ref.originCode] ?: if (ref.originCode == ITALO_ORIGIN) {
+                val origin = stationNames.value[ref.originCode] ?: if (
+                    ref.originCode == ITALO_ORIGIN || ref.originCode.startsWith(ITALO_STATION_PREFIX)
+                ) {
                     stringResource(R.string.not_available)
                 } else {
                     stringResource(R.string.station_code, ref.originCode)
                 }
                 Text(stringResource(R.string.train_from_origin, origin), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ItaloStationFallback(number: String, repo: TreniRepository, onOpenTrain: (TrainRef) -> Unit) {
+    var stationQuery by remember(number) { mutableStateOf("") }
+    var selected by remember(number) { mutableStateOf<Station?>(null) }
+    val stationText = stationQuery.trim()
+    val stations = rememberLoad(stationText, selected) {
+        if (selected != null || stationText.length < 2) emptyList() else {
+            delay(300)
+            repo.searchStations(stationText)
+        }
+    }
+    val matches = rememberLoad(number, selected) {
+        selected?.let { repo.findItaloTrainAtStation(number, it) }.orEmpty()
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.train_search_station_prompt), style = MaterialTheme.typography.bodyMedium)
+        OutlinedTextField(
+            value = stationQuery,
+            onValueChange = { stationQuery = it; selected = null },
+            label = { Text(stringResource(R.string.train_search_station_hint)) },
+            singleLine = true,
+            colors = searchFieldColors(),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (selected != null) {
+            when (val state = matches) {
+                Load.Loading -> CenteredProgress()
+                is Load.Failed -> ErrorText(state.message)
+                is Load.Ok -> if (state.value.isEmpty()) {
+                    Text(stringResource(R.string.train_search_station_empty), style = MaterialTheme.typography.bodyMedium)
+                } else {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(state.value) { TrainResultCard(it, onOpenTrain) }
+                    }
+                }
+            }
+        } else if (stationText.length >= 2) {
+            when (val state = stations) {
+                Load.Loading -> CenteredProgress()
+                is Load.Failed -> ErrorText(state.message)
+                is Load.Ok -> if (state.value.isEmpty()) {
+                    Text(stringResource(R.string.train_search_no_stations), style = MaterialTheme.typography.bodyMedium)
+                } else {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(state.value) { station ->
+                            Card(Modifier.fillMaxWidth().clickable { selected = station; stationQuery = station.name }) {
+                                Text(station.name, modifier = Modifier.padding(16.dp))
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -215,7 +274,7 @@ fun TrainResultCard(result: TrainSearchResult, onOpenTrain: (TrainRef) -> Unit) 
             )
             Text(
                 listOfNotNull(
-                    stringResource(R.string.train_from_origin, result.origin),
+                    stringResource(R.string.train_from_origin, result.origin.ifEmpty { stringResource(R.string.not_available) }),
                     result.date.takeIf { it.isNotEmpty() },
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
@@ -291,10 +350,14 @@ private fun TrainStatusContent(status: TrainStatus, onOpenStation: (Station) -> 
                     status.partialCancellation?.let {
                         Text(it, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                     }
+                    if (status.boardForecast) {
+                        Text(stringResource(R.string.italo_board_forecast), style = MaterialTheme.typography.bodySmall)
+                    }
                     OutlinedButton(onClick = onOpenMap) { Text(stringResource(R.string.open_map)) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         DelayChip(status.delayMin)
                         val stateText = when {
+                            status.boardForecast -> R.string.not_available
                             status.notDeparted -> R.string.not_departed
                             status.arrived -> R.string.arrived
                             else -> R.string.in_transit

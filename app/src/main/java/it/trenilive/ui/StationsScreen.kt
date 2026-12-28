@@ -162,7 +162,9 @@ fun StationSearchScreen(
             when (val t = trainResults) {
                 Load.Loading -> CenteredProgress()
                 is Load.Failed -> ErrorText(t.message)
-                is Load.Ok -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                is Load.Ok -> if (t.value.isEmpty()) {
+                    ItaloStationFallback(trimmed, repo, onOpenTrain)
+                } else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(t.value) { result -> TrainResultCard(result, onOpenTrain) }
                 }
             }

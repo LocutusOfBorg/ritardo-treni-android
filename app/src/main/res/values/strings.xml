@@ -33,6 +33,11 @@
     <string name="train_search_hint">Train number (e.g. 66)</string>
     <string name="train_search_invalid">Enter a train number using digits.</string>
     <string name="train_search_empty">No trains found.</string>
+    <string name="train_search_station_prompt">Train not found in live search. Search an Italo station board:</string>
+    <string name="train_search_station_hint">Station (e.g. Milano)</string>
+    <string name="train_search_station_empty">No matching Italo train found here, or this station is not served by Italo.</string>
+    <string name="train_search_no_stations">No stations found.</string>
+    <string name="italo_board_forecast">Italo station-board forecast; live position and actual times are unavailable.</string>
     <string name="trains_intro">Delay, stops and platforms for the train on its run today.</string>
     <string name="recent_trains">Recent</string>
     <string name="recent_stations">Recent stations</string>

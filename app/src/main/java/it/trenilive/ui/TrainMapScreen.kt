@@ -248,6 +248,9 @@ private fun TrainMapContent(
         status.partialCancellation?.let {
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
+        if (status.boardForecast) {
+            Text(stringResource(R.string.italo_board_forecast), style = MaterialTheme.typography.bodySmall)
+        }
         status.lastStation?.let { last ->
             Text(
                 stringResource(R.string.train_title, status.number),

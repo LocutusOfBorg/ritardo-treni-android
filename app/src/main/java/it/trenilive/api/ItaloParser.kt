@@ -141,6 +141,43 @@ fun parseItaloBoard(text: String, day: Date = Date()): ItaloBoard {
     )
 }
 
+/** Builds a forecast from both sides of one station board without inventing actual times or a live position. */
+fun italoBoardTrain(number: String, station: ItaloStation, board: ItaloBoard): TrainStatus? {
+    val arrival = board.arrivals.firstOrNull { it.trainNumber == number }
+    val departure = board.departures.firstOrNull { it.trainNumber == number }
+    val entry = departure ?: arrival ?: return null
+    val stationStop = TrainStop(
+        station = station.name.uppercase(),
+        code = ITALO_STATION_PREFIX + station.code,
+        kind = "",
+        scheduledMillis = arrival?.scheduledMillis ?: departure?.scheduledMillis,
+        actualMillis = null,
+        delayMin = null,
+        platformScheduled = entry.platform,
+        platformActual = null,
+        suppressed = false,
+        arrivalScheduledMillis = arrival?.scheduledMillis,
+        departureScheduledMillis = departure?.scheduledMillis,
+    )
+    val stops = (arrival?.route.orEmpty() + stationStop + departure?.route.orEmpty())
+        .distinctBy { it.station }
+    return TrainStatus(
+        number = number,
+        category = ITALO_OPERATOR,
+        operator = ITALO_OPERATOR,
+        origin = arrival?.counterpart,
+        destination = departure?.counterpart,
+        delayMin = entry.delayMin,
+        lastStation = null,
+        lastDetectionMillis = null,
+        arrived = false,
+        stops = stops,
+        scheduledMillis = entry.scheduledMillis,
+        platform = entry.platform?.takeIf { it.isNotBlank() && it != "N/A" },
+        boardForecast = true,
+    )
+}
+
 private fun italoBoardEntries(items: List<JsonElement>, arrival: Boolean, day: Date): List<BoardEntry> {
     val now = System.currentTimeMillis()
     return items.map { it.jsonObject }.map { o ->

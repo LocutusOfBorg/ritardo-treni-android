@@ -3,6 +3,9 @@ package it.trenilive
 import it.trenilive.api.italoBoardWithActual
 import it.trenilive.api.italoRoute
 import it.trenilive.api.italoTimeMillis
+import it.trenilive.api.ItaloStation
+import it.trenilive.api.italoBoardTrain
+import it.trenilive.api.parseItaloBoard
 import it.trenilive.api.parseItaloTrain
 import it.trenilive.domain.BoardEntry
 import it.trenilive.domain.TrainStop
@@ -173,6 +176,33 @@ class ItaloParserTest {
         assertEquals(listOf("TORINO PORTA DI SUSA", "MILANO EXPO RHO", "MILANO CENTRALE"), route.map { it.station })
         assertEquals(italoTimeMillis("13:28", day), route.first().scheduledMillis)
         assertTrue(italoRoute(null, day).isEmpty())
+    }
+
+    @Test
+    fun stationBoardCombinesBothHalvesWithoutInventingActualTimes() {
+        val board = parseItaloBoard(
+            """
+            {"IsEmpty":false,
+             "ListaTreniArrivo":[{"Numero":"9920","DescrizioneLocalita":"Salerno","OraPassaggio":"13:21",
+               "Ritardo":0,"InfoRoute":"Salerno (7.20) - Milano Rogoredo (13.11)"}],
+             "ListaTreniPartenza":[{"Numero":"9920","DescrizioneLocalita":"Torino Porta Nuova","OraPassaggio":"13:34",
+               "Ritardo":0,"InfoRoute":"Torino Porta di Susa (14.29) - Torino Porta Nuova (14.45)"}]}
+            """.trimIndent(),
+            day,
+        )
+        val status = italoBoardTrain("9920", ItaloStation("Milano Centrale", "MC_"), board)!!
+        assertEquals("SALERNO", status.origin)
+        assertEquals("TORINO PORTA NUOVA", status.destination)
+        assertEquals(
+            listOf("SALERNO", "MILANO ROGOREDO", "MILANO CENTRALE", "TORINO PORTA DI SUSA", "TORINO PORTA NUOVA"),
+            status.stops.map { it.station },
+        )
+        assertEquals(italoTimeMillis("13:21", day), status.stops[2].arrivalScheduledMillis)
+        assertEquals(italoTimeMillis("13:34", day), status.stops[2].departureScheduledMillis)
+        assertTrue(status.boardForecast)
+        assertTrue(status.stops.all { it.actualMillis == null })
+        assertTrue(status.stopStates(now = Long.MAX_VALUE).none { it.passed })
+        assertNull(italoBoardTrain("9999", ItaloStation("Milano Centrale", "MC_"), board))
     }
 }
 

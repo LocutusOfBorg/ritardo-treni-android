@@ -33,6 +33,11 @@
     <string name="train_search_hint">Número de tren (p. ej. 66)</string>
     <string name="train_search_invalid">Introduce el número de tren con cifras.</string>
     <string name="train_search_empty">No se encontraron trenes.</string>
+    <string name="train_search_station_prompt">Tren no encontrado en tiempo real. Busca en el panel de una estación Italo:</string>
+    <string name="train_search_station_hint">Estación (p. ej. Milano)</string>
+    <string name="train_search_station_empty">No se encontró el tren Italo aquí, o esta estación no tiene servicio Italo.</string>
+    <string name="train_search_no_stations">No se encontraron estaciones.</string>
+    <string name="italo_board_forecast">Previsión del panel de Italo; posición en directo y horas reales no disponibles.</string>
     <string name="trains_intro">Retraso, paradas y andenes del tren en su recorrido de hoy.</string>
     <string name="recent_trains">Recientes</string>
     <string name="recent_stations">Estaciones recientes</string>

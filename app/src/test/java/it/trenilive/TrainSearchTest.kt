@@ -4,6 +4,9 @@ import it.trenilive.api.ItaloApi
 import it.trenilive.api.TreniRepository
 import it.trenilive.api.ViaggiaTrenoApi
 import it.trenilive.domain.ITALO_ORIGIN
+import it.trenilive.domain.ITALO_STATION_PREFIX
+import it.trenilive.domain.Station
+import it.trenilive.domain.TrainRef
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -63,5 +66,41 @@ class TrainSearchTest {
             runBlocking { repository.findTrain("9935") }
         }
         assertEquals("Italo unavailable", error.message)
+    }
+
+    @Test
+    fun stationBoardSearchCanBeReopenedWithANewRepository() = runBlocking {
+        val stations = """
+            {"stations":[
+              {"name":"Milano Centrale","stationCode":"MC_","isItaloStation":true},
+              {"name":"Salerno","stationCode":"SAL","isItaloStation":true},
+              {"name":"Torino Porta Nuova","stationCode":"TOP","isItaloStation":true}]}
+        """.trimIndent()
+        val board = """
+            {"IsEmpty":false,
+             "ListaTreniArrivo":[{"Numero":"9920","DescrizioneLocalita":"Salerno","OraPassaggio":"13:21",
+               "Ritardo":0,"InfoRoute":"Salerno (7.20)"}],
+             "ListaTreniPartenza":[{"Numero":"9920","DescrizioneLocalita":"Torino Porta Nuova","OraPassaggio":"13:34",
+               "Ritardo":0,"InfoRoute":"Torino Porta Nuova (14.45)"}]}
+        """.trimIndent()
+        fun repository() = TreniRepository(
+            viaggiaTreno = ViaggiaTrenoApi(client { "" }),
+            italo = ItaloApi(client { path ->
+                when {
+                    path.endsWith("/getStations") -> stations
+                    path.endsWith("/RicercaTrenoService") -> """{"IsEmpty":true}"""
+                    path.endsWith("/RicercaStazioneService") -> board
+                    else -> error("Unexpected Italo endpoint: $path")
+                }
+            }),
+        )
+        val search = repository().findItaloTrainAtStation("9920", Station("MILANO CENTRALE", "S01700")).single()
+        assertEquals(ITALO_STATION_PREFIX + "MC_", search.originCode)
+        val ref = TrainRef(search.number, search.originCode, search.departureDateMillis)
+        val status = repository().trainStatus(ref)
+        assertTrue(status.boardForecast)
+        assertEquals("SALERNO", status.origin)
+        assertEquals("TORINO PORTA NUOVA", status.destination)
+        assertEquals(listOf("SALERNO", "MILANO CENTRALE", "TORINO PORTA NUOVA"), status.stops.map { it.station })
     }
 }

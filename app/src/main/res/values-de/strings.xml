@@ -33,6 +33,11 @@
     <string name="train_search_hint">Zugnummer (z. B. 66)</string>
     <string name="train_search_invalid">Gib die Zugnummer als Ziffern ein.</string>
     <string name="train_search_empty">Keine Züge gefunden.</string>
+    <string name="train_search_station_prompt">Zug in der Echtzeitsuche nicht gefunden. Suche auf der Italo-Bahnhofstafel:</string>
+    <string name="train_search_station_hint">Bahnhof (z. B. Milano)</string>
+    <string name="train_search_station_empty">Kein passender Italo-Zug gefunden oder dieser Bahnhof wird nicht von Italo bedient.</string>
+    <string name="train_search_no_stations">Keine Bahnhöfe gefunden.</string>
+    <string name="italo_board_forecast">Prognose der Italo-Bahnhofstafel; Live-Position und tatsächliche Zeiten sind nicht verfügbar.</string>
     <string name="trains_intro">Verspätung, Halte und Gleise des Zugs auf seiner heutigen Fahrt.</string>
     <string name="recent_trains">Zuletzt</string>
     <string name="recent_stations">Zuletzt gesuchte Bahnhöfe</string>

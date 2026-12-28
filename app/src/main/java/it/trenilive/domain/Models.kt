@@ -50,7 +50,7 @@ data class BoardEntry(
     val destination: String? = null,
 )
 
-/** Identifies a train well enough to request its status. Italo trains use [ITALO_ORIGIN] and no date. */
+/** Italo board-backed references use [ITALO_STATION_PREFIX] followed by the board station code. */
 @Serializable
 data class TrainRef(val number: String, val originCode: String, val departureMillis: Long)
 
@@ -121,6 +121,8 @@ data class TrainStatus(
     /** Scheduled time at the station the status was read from (Italo board fallback only). */
     val scheduledMillis: Long? = null,
     val platform: String? = null,
+    /** A station board supplies forecasts, not a confirmed train position. */
+    val boardForecast: Boolean = false,
 )
 
 /** Filter groups for train types. */
@@ -166,7 +168,7 @@ fun TrainStatus.stopStates(now: Long = System.currentTimeMillis()): List<StopSta
     val lastReachedIndex = maxOf(lastIndex, stops.indexOfLast { !it.suppressed && it.actualMillis != null })
     val checkpointDelay = stops.getOrNull(lastIndex)?.delayMin ?: delayMin
     // Without a known position (Italo), a stop counts as passed once its scheduled time plus delay is past.
-    val byTime = lastStation == null
+    val byTime = lastStation == null && !boardForecast
     return stops.mapIndexed { index, stop ->
         val timePassed = byTime && stop.scheduledMillis != null &&
             stop.scheduledMillis + (checkpointDelay ?: 0) * 60_000L <= now

@@ -185,7 +185,7 @@ class TreniRepository(
 
     /** Fills the origin, adds it as the first stop when the route lacks it, and gives the stations their Italo codes. */
     private suspend fun completeItalo(status: TrainStatus): TrainStatus = coroutineScope {
-        val origin = status.origin ?: italoOrigin(status.number, status.stops.map { it.station })
+        val origin = status.origin ?: if (status.boardForecast) null else italoOrigin(status.number, status.stops.map { it.station })
         val stops = status.stops.map { stop ->
             async {
                 val code = runCatching { italo.findStation(stop.station)?.code }.getOrNull()
@@ -228,10 +228,33 @@ class TreniRepository(
         )
     }
 
+    /** Searches one explicitly selected Italo station when its train lookup has no result. */
+    suspend fun findItaloTrainAtStation(number: String, station: Station): List<TrainSearchResult> {
+        val italoStation = italo.findStation(station.name) ?: return emptyList()
+        val status = italoBoardTrain(number.trim(), italoStation, italo.board(italoStation)) ?: return emptyList()
+        return listOf(
+            TrainSearchResult(
+                number = status.number,
+                origin = status.origin.orEmpty(),
+                date = "",
+                originCode = ITALO_STATION_PREFIX + italoStation.code,
+                departureDateMillis = 0L,
+            ),
+        )
+    }
+
     suspend fun trainStatus(ref: TrainRef): TrainStatus =
         if (ref.originCode == ITALO_ORIGIN) {
             italo.trainStatus(ref.number) ?: italoBoardStatus(ref.number)?.let { completeItalo(it) }
                 ?: error("treno Italo non trovato")
+        } else if (ref.originCode.startsWith(ITALO_STATION_PREFIX)) {
+            italo.trainStatus(ref.number) ?: run {
+                val station = italo.stationByCode(ref.originCode.removePrefix(ITALO_STATION_PREFIX))
+                    ?: error("stazione Italo non trovata")
+                val status = italoBoardTrain(ref.number, station, italo.board(station))
+                    ?: error("treno Italo non trovato nel tabellone della stazione")
+                completeItalo(status)
+            }
         } else {
             viaggiaTreno.trainStatus(ref.originCode, ref.number, ref.departureMillis)
         }

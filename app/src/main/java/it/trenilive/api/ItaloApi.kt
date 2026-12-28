@@ -46,6 +46,7 @@ class ItaloApi(private val client: OkHttpClient = defaultClient()) {
 
     /** Coordinates of an Italo station by its Italo code (without the `ITALO:` prefix). */
     suspend fun stationLocation(code: String): GeoPoint? = stations().firstOrNull { it.code == code }?.location
+    suspend fun stationByCode(code: String): ItaloStation? = stations().firstOrNull { it.code == code }
 
     private suspend fun stations(): List<ItaloStation> {
         stationCache?.let { return it }
