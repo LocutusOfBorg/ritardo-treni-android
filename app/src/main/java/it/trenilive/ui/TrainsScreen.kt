@@ -30,12 +30,15 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import it.trenilive.R
 import it.trenilive.api.TreniRepository
+import it.trenilive.data.StationCatalogue
+import it.trenilive.domain.ITALO_ORIGIN
 import it.trenilive.domain.RecentTrain
 import it.trenilive.domain.Station
 import it.trenilive.domain.TrainRef
@@ -77,6 +80,9 @@ fun TrainsScreen(
     val trimmed = query.trim()
     val invalidQuery = trimmed.isNotEmpty() && !trimmed.all { it.isDigit() }
     val results = rememberTrainSearch(repo, query)
+    val context = LocalContext.current
+    val catalogue = remember { StationCatalogue(context) }
+    val stationNames = rememberLoad { catalogue.namesByCode() }
 
     pendingRemove?.let { recent ->
         ConfirmRemoveDialog(
@@ -136,6 +142,9 @@ fun TrainsScreen(
                 }
             }
         } else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (stationNames is Load.Failed) {
+                item { ErrorText(stationNames.message) }
+            }
             if (favourites.isNotEmpty()) {
                 item {
                     Text(
@@ -145,19 +154,7 @@ fun TrainsScreen(
                     )
                 }
                 items(favourites) { ref ->
-                    Card(
-                        Modifier.fillMaxWidth().combinedClickable(
-                            onClick = { onOpenTrain(ref) },
-                            onLongClick = { pendingFavourite = ref },
-                        ),
-                    ) {
-                        Text(
-                            stringResource(R.string.train_title, ref.number),
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(16.dp),
-                        )
-                    }
+                    HistoryTrainCard(ref, stationNames, onClick = { onOpenTrain(ref) }, onLongClick = { pendingFavourite = ref })
                 }
             }
             val recentOnly = recents.filterNot { it.ref in favourites }
@@ -169,20 +166,35 @@ fun TrainsScreen(
                     )
                 }
                 items(recentOnly) { recent ->
-                    Card(
-                        Modifier.fillMaxWidth().combinedClickable(
-                            onClick = { onOpenTrain(recent.ref) },
-                            onLongClick = { pendingRemove = recent },
-                        ),
-                    ) {
-                        Text(
-                            stringResource(R.string.train_title, recent.ref.number),
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(16.dp),
-                        )
-                    }
+                    HistoryTrainCard(recent.ref, stationNames, onClick = { onOpenTrain(recent.ref) }, onLongClick = { pendingRemove = recent })
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun HistoryTrainCard(
+    ref: TrainRef,
+    stationNames: Load<Map<String, String>>,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    Card(Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick)) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                stringResource(R.string.train_title, ref.number),
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium,
+            )
+            if (stationNames is Load.Ok) {
+                val origin = stationNames.value[ref.originCode] ?: if (ref.originCode == ITALO_ORIGIN) {
+                    stringResource(R.string.not_available)
+                } else {
+                    stringResource(R.string.station_code, ref.originCode)
+                }
+                Text(stringResource(R.string.train_from_origin, origin), style = MaterialTheme.typography.bodySmall)
             }
         }
     }

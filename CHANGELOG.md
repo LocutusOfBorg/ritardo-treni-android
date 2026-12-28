@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Show origin stations for recent and favourite trains to distinguish trains with the same number.
+
 ## 0.50 (versionCode 50)
 
 - Add train-number search to the Trains tab.

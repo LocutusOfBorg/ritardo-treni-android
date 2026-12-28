@@ -36,6 +36,10 @@ class StationCatalogue(private val context: Context) {
         catalogueLocation(stations, name)
     }
 
+    suspend fun namesByCode(): Map<String, String> = withContext(Dispatchers.Default) {
+        stations.associate { it.station.code to it.station.name }
+    }
+
     private companion object {
         const val FILE = "stations.csv"
     }
