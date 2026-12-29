@@ -1,6 +1,7 @@
 package it.trenilive.api
 
 import it.trenilive.domain.BoardEntry
+import it.trenilive.domain.ARENAWAYS_ORIGIN
 import it.trenilive.domain.GeoPoint
 import it.trenilive.domain.ITALO_ORIGIN
 import it.trenilive.domain.ITALO_STATION_PREFIX
@@ -23,8 +24,8 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Single entry point for the screens. ViaggiaTreno is the primary source for all operators.
- * Italo fills in Italo trains and Italo station boards, and any Italo failure is ignored so the
- * ViaggiaTreno data still shows.
+ * Italo fills in Italo trains and station boards; Arenaways provides a train-number fallback.
+ * An Italo board failure is ignored so ViaggiaTreno's board still shows.
  */
 class TreniRepository(
     private val viaggiaTreno: ViaggiaTrenoApi = ViaggiaTrenoApi(),
@@ -32,6 +33,7 @@ class TreniRepository(
     private val rail: RailRoutingApi = RailRoutingApi(),
     private val stationSearch: StationSearchApi = StationSearchApi(),
     private val mitStrikes: MitStrikesApi = MitStrikesApi(),
+    private val arenaways: ArenawaysApi = ArenawaysApi(),
 ) {
     /** Italo board rows by train number, with the station they were listed at. */
     private val italoBoardEntries = ConcurrentHashMap<String, Pair<ItaloStation, ItaloBoard>>()
@@ -216,17 +218,18 @@ class TreniRepository(
         status.copy(origin = origin, stops = stops)
     }
 
-    /** Searches ViaggiaTreno first and falls back to Italo when it does not know the number. */
+    /** Searches ViaggiaTreno first, then the operators' own sources. */
     suspend fun findTrain(number: String): List<TrainSearchResult> {
         val results = viaggiaTreno.searchTrain(number)
         if (results.isNotEmpty()) return results
-        val status = italo.trainStatus(number) ?: return emptyList()
+        val italoStatus = italo.trainStatus(number)
+        val status = italoStatus ?: arenaways.trainStatus(number) ?: return emptyList()
         return listOf(
             TrainSearchResult(
                 number = status.number.ifEmpty { number.trim() },
                 origin = status.origin.orEmpty(),
                 date = "",
-                originCode = ITALO_ORIGIN,
+                originCode = if (italoStatus != null) ITALO_ORIGIN else ARENAWAYS_ORIGIN,
                 departureDateMillis = 0L,
             ),
         )
@@ -234,7 +237,8 @@ class TreniRepository(
 
     /** Finds the name for a saved ViaggiaTreno origin absent from the offline catalogue. */
     suspend fun findTrainOrigin(ref: TrainRef): String? =
-        viaggiaTreno.searchTrain(ref.number)
+        if (ref.originCode == ARENAWAYS_ORIGIN) arenaways.trainStatus(ref.number)?.origin
+        else viaggiaTreno.searchTrain(ref.number)
             .firstOrNull { it.number == ref.number && it.originCode == ref.originCode && it.origin.isNotBlank() }
             ?.origin
 
@@ -254,7 +258,9 @@ class TreniRepository(
     }
 
     suspend fun trainStatus(ref: TrainRef): TrainStatus =
-        if (ref.originCode == ITALO_ORIGIN) {
+        if (ref.originCode == ARENAWAYS_ORIGIN) {
+            arenaways.trainStatus(ref.number) ?: error("treno Arenaways non trovato")
+        } else if (ref.originCode == ITALO_ORIGIN) {
             italo.trainStatus(ref.number) ?: italoBoardStatus(ref.number)?.let { completeItalo(it) }
                 ?: error("treno Italo non trovato")
         } else if (ref.originCode.startsWith(ITALO_STATION_PREFIX)) {

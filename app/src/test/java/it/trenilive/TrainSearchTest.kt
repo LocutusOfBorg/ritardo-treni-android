@@ -1,6 +1,7 @@
 package it.trenilive
 
 import it.trenilive.api.ItaloApi
+import it.trenilive.api.ArenawaysApi
 import it.trenilive.api.TreniRepository
 import it.trenilive.api.ViaggiaTrenoApi
 import it.trenilive.domain.ITALO_ORIGIN
@@ -110,7 +111,11 @@ class TrainSearchTest {
         ).findTrain("9935").single()
         assertEquals(ITALO_ORIGIN, found.originCode)
         assertEquals("9935", found.number)
-        val missing = TreniRepository(viaggiaTreno = viaggiaTreno, italo = ItaloApi(client { """{"IsEmpty":true}""" }))
+        val missing = TreniRepository(
+            viaggiaTreno = viaggiaTreno,
+            italo = ItaloApi(client { """{"IsEmpty":true}""" }),
+            arenaways = ArenawaysApi(client { arenawaysPage("99999", "null") }),
+        )
         assertTrue(missing.findTrain("99999").isEmpty())
     }
 

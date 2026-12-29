@@ -228,6 +228,7 @@ fun InfoScreen(
                 listOf(
                     "ViaggiaTreno" to VIAGGIATRENO_URL,
                     "Italo In Viaggio" to ITALO_IN_VIAGGIO_URL,
+                    "Arenaways" to TicketSites.ARENAWAYS,
                     "Trenord" to TicketSites.TRENORD,
                     "MIT" to STRIKE_CALENDAR_URL,
                 ).forEach { (name, url) ->

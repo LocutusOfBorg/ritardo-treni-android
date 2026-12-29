@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Search Arenaways trains by number and show their live route and delays.
 - Keep the app's navigation and content above the on-screen keyboard in edge-to-edge layouts.
 
 ## 0.52 (versionCode 52)

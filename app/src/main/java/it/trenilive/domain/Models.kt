@@ -10,6 +10,8 @@ const val ITALO_ORIGIN = "ITALO"
 /** Prefixes Italo station codes so they are not mistaken for ViaggiaTreno codes. */
 const val ITALO_STATION_PREFIX = "ITALO:"
 
+const val ARENAWAYS_ORIGIN = "ARENAWAYS"
+
 @Serializable
 data class Station(val name: String, val code: String)
 
