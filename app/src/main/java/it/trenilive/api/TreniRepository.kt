@@ -13,6 +13,7 @@ import it.trenilive.domain.TrainSearchResult
 import it.trenilive.domain.TrainStatus
 import it.trenilive.domain.TrainStop
 import it.trenilive.domain.distanceKm
+import it.trenilive.domain.comparableName
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -21,10 +22,13 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import java.util.Date
 import java.util.concurrent.ConcurrentHashMap
+import java.io.IOException
+import java.util.logging.Level
+import java.util.logging.Logger
 
 /**
  * Single entry point for the screens. ViaggiaTreno is the primary source for all operators.
- * Italo fills in Italo trains and station boards; Arenaways provides a train-number fallback.
+ * Italo fills in Italo trains and station boards; Arenaways supplies train searches and selected boards.
  * An Italo board failure is ignored so ViaggiaTreno's board still shows.
  */
 class TreniRepository(
@@ -66,20 +70,91 @@ class TreniRepository(
                     else runCatching { viaggiaTreno.board(station.code, arrival, at) }.getOrDefault(emptyList())
                 }
             }
-            windows.awaitAll().flatten().distinctBy { it.trainNumber to it.scheduledMillis }
+            windows.awaitAll().flatten().distinctBy {
+                listOf(it.trainNumber, it.scheduledMillis, it.originCode, it.departureDateMillis, it.origin, it.destination)
+            }
         }
         val italoStation = runCatching { italo.findStation(station.name) }.getOrNull()
-            ?: return withViaggiaTrenoStops(station, base)
-        val italoBoard = runCatching { italo.board(italoStation) }.getOrNull()
-            ?: return withViaggiaTrenoStops(station, base)
-        val italoEntries = if (arrival) italoBoard.arrivals else italoBoard.departures
-        val entries = withItaloActuals(italoStation, italoEntries)
-        rememberItaloBoard(italoStation, italoBoard)
-
-        // Italo's entry for a train replaces ViaggiaTreno's, which may be missing it.
-        val italoNumbers = entries.map { it.trainNumber }.toSet()
-        return (withViaggiaTrenoStops(station, base.filter { it.trainNumber !in italoNumbers }) + entries)
+        val italoBoard = italoStation?.let { runCatching { italo.board(it) }.getOrNull() }
+        val italoEntries = if (italoStation != null && italoBoard != null) {
+            rememberItaloBoard(italoStation, italoBoard)
+            withItaloActuals(italoStation, if (arrival) italoBoard.arrivals else italoBoard.departures)
+        } else emptyList()
+        val italoNumbers = italoEntries.map { it.trainNumber }.toSet()
+        val existing = withViaggiaTrenoStops(station, base.filter { it.trainNumber !in italoNumbers }) + italoEntries
+        val arenawaysEntries = arenawaysBoard(station, arrival)
+        return (existing.filterNot { old ->
+            arenawaysEntries.any { entry ->
+                old.trainNumber == entry.trainNumber && old.scheduledMillis != null && entry.scheduledMillis != null &&
+                    kotlin.math.abs(old.scheduledMillis - entry.scheduledMillis) < 60_000L &&
+                    (old.origin == null || entry.origin == null || comparableName(old.origin) == comparableName(entry.origin)) &&
+                    (old.destination == null || entry.destination == null ||
+                        comparableName(old.destination) == comparableName(entry.destination))
+            }
+        } + arenawaysEntries)
             .sortedBy { it.scheduledMillis ?: Long.MAX_VALUE }
+    }
+
+    private suspend fun arenawaysBoard(station: Station, arrival: Boolean): List<BoardEntry> = coroutineScope {
+        val routes = arenawaysStationRoutes(station)
+        if (routes.isEmpty()) return@coroutineScope emptyList()
+        val gate = Semaphore(STOP_LOOKUP_PARALLEL)
+        val numbers = routes.map { (from, to) ->
+            async {
+                try {
+                    gate.withPermit { arenaways.routeTrainNumbers(from, to) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: IOException) {
+                    logger.log(Level.WARNING, "Arenaways route $from to $to failed", e)
+                    emptyList()
+                } catch (e: IllegalStateException) {
+                    logger.log(Level.WARNING, "Arenaways route $from to $to failed", e)
+                    emptyList()
+                }
+            }
+        }.awaitAll().flatten().distinct()
+        numbers.map { number ->
+            async {
+                val status = try {
+                    gate.withPermit { arenaways.trainStatus(number) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: IOException) {
+                    logger.log(Level.WARNING, "Arenaways train $number failed", e)
+                    null
+                } catch (e: IllegalStateException) {
+                    logger.log(Level.WARNING, "Arenaways train $number failed", e)
+                    null
+                }
+                if (status == null) {
+                    logger.warning("Arenaways train $number was listed on a route but has no live details")
+                    return@async null
+                }
+                val stop = status.stops.firstOrNull { stopAt(it, station) } ?: return@async null
+                val scheduled = (if (arrival) stop.arrivalScheduledMillis else stop.departureScheduledMillis)
+                    ?: return@async null
+                val actual = if (arrival) stop.arrivalActualMillis else stop.departureActualMillis
+                BoardEntry(
+                    trainNumber = status.number,
+                    category = status.category,
+                    operator = status.operator,
+                    counterpart = if (arrival) status.origin else status.destination,
+                    arrival = arrival,
+                    originCode = ARENAWAYS_ORIGIN,
+                    departureDateMillis = 0L,
+                    scheduledMillis = scheduled,
+                    delayMin = actual?.let { ((it - scheduled) / 60_000).toInt() } ?: status.delayMin,
+                    platform = stop.platformScheduled,
+                    platformExpected = stop.platformScheduled,
+                    done = actual != null,
+                    cancelled = stop.suppressed || status.cancelled,
+                    stop = stop,
+                    origin = status.origin,
+                    destination = status.destination,
+                )
+            }
+        }.awaitAll().filterNotNull()
     }
 
     /** Looks up each ViaggiaTreno train's run so the card can show the station's arrival and departure together. */
@@ -330,6 +405,7 @@ class TreniRepository(
     }
 
     private companion object {
+        val logger: Logger = Logger.getLogger(TreniRepository::class.java.name)
         /** Station positions do not change, so they are kept for the whole session. */
         val locations = ConcurrentHashMap<String, GeoPoint>()
 

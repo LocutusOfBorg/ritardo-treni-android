@@ -30,6 +30,7 @@
     <string name="arrivals">Llegadas</string>
     <string name="no_arrivals">No hay llegadas en las próximas horas.</string>
     <string name="no_departures">No hay salidas en las próximas horas.</string>
+    <string name="arenaways_board_partial">Arenaways: resultados parciales; pueden faltar algunos trenes.</string>
     <string name="to_station">a %1$s</string>
     <string name="from_station">desde %1$s</string>
     <string name="platform_label">andén %1$s</string>

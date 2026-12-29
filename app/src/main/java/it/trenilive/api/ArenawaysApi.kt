@@ -2,6 +2,7 @@ package it.trenilive.api
 
 import it.trenilive.domain.TrainStatus
 import it.trenilive.domain.TrainStop
+import it.trenilive.domain.Station
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -25,12 +26,20 @@ class ArenawaysApi(private val client: OkHttpClient = defaultClient()) {
         require(number.isNotBlank() && number.all { it in '0'..'9' }) { "Invalid Arenaways train number" }
         val url = "https://arenaways.it/en/train/".toHttpUrl().newBuilder()
             .addPathSegment(number).build()
+        parseArenawaysPage(get(url), number)
+    }
+
+    suspend fun routeTrainNumbers(from: String, to: String): List<String> = withContext(Dispatchers.IO) {
+        val url = "https://arenaways.it/en/train/route/".toHttpUrl().newBuilder()
+            .addPathSegment(from).addPathSegment(to).build()
+        parseArenawaysRoute(get(url))
+    }
+
+    private fun get(url: okhttp3.HttpUrl): String =
         client.newCall(Request.Builder().url(url).build()).execute().use { response ->
             check(response.isSuccessful) { "Arenaways HTTP ${response.code}" }
-            val html = checkNotNull(response.body) { "Arenaways: empty response" }.string()
-            parseArenawaysPage(html, number)
+            checkNotNull(response.body) { "Arenaways: empty response" }.string()
         }
-    }
 
     private companion object {
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
@@ -43,7 +52,20 @@ class ArenawaysApi(private val client: OkHttpClient = defaultClient()) {
 private val arenawaysJson = Json { ignoreUnknownKeys = true }
 private const val flightPrefix = "self.__next_f.push([1,"
 
-internal fun parseArenawaysPage(html: String, number: String): TrainStatus? {
+internal fun arenawaysStationRoutes(station: Station): List<Pair<String, String>> {
+    val names = mapOf(
+        "S00610" to "cuneo", "S00704" to "busca", "S00702" to "costigliole saluzzo",
+        "S00701" to "verzuolo", "S00700" to "manta", "S00547" to "saluzzo",
+        "S00604" to "savigliano",
+    )
+    val name = names[station.code] ?: return emptyList()
+    return listOf(
+        "cuneo" to "savigliano", "savigliano" to "cuneo",
+        name to "cuneo", name to "savigliano", "cuneo" to name, "savigliano" to name,
+    ).filter { it.first != it.second }.distinct()
+}
+
+private fun flightChunks(html: String): Sequence<String> = sequence {
     for (script in Jsoup.parse(html).select("script")) {
         val source = script.data()
         var index = 0
@@ -63,17 +85,47 @@ internal fun parseArenawaysPage(html: String, number: String): TrainStatus? {
             index = end + 1
             val chunk = (arenawaysJson.parseToJsonElement(source.substring(quote, index)) as? JsonPrimitive)
                 ?.contentOrNull ?: continue
-            val colon = chunk.indexOf(':')
-            if (colon < 0 || !chunk.contains("\"trainData\"")) continue
-            val root = arenawaysJson.parseToJsonElement(chunk.substring(colon + 1))
-            val props = findTrainProps(root, number) ?: continue
-            check(props.boolean("unavailable") != true) { "Arenaways: live data unavailable" }
-            val data = props["trainData"]
-            if (data == JsonNull) return null
-            return parseArenawaysTrain(checkNotNull(data as? JsonObject) { "Arenaways: invalid train data" }, number)
+            yield(chunk)
         }
     }
+}
+
+internal fun parseArenawaysPage(html: String, number: String): TrainStatus? {
+    for (chunk in flightChunks(html)) {
+        val colon = chunk.indexOf(':')
+        if (colon < 0 || !chunk.contains("\"trainData\"")) continue
+        val root = arenawaysJson.parseToJsonElement(chunk.substring(colon + 1))
+        val props = findTrainProps(root, number) ?: continue
+        check(props.boolean("unavailable") != true) { "Arenaways: live data unavailable" }
+        val data = props["trainData"]
+        if (data == JsonNull) return null
+        return parseArenawaysTrain(checkNotNull(data as? JsonObject) { "Arenaways: invalid train data" }, number)
+    }
     error("Arenaways: train data missing from page")
+}
+
+internal fun parseArenawaysRoute(html: String): List<String> {
+    for (chunk in flightChunks(html)) {
+        val colon = chunk.indexOf(':')
+        if (colon < 0) continue
+        if (chunk.contains("\"title\":\"No trains on this route\"")) return emptyList()
+        if (chunk.contains("\"title\":\"Live data unavailable\"")) error("Arenaways: live data unavailable")
+        if (!chunk.contains("\"children\":\"Trains today\"")) continue
+        val root = arenawaysJson.parseToJsonElement(chunk.substring(colon + 1))
+        val numbers = routeNumbers(root).distinct()
+        check(numbers.isNotEmpty()) { "Arenaways: train links missing from route results" }
+        return numbers
+    }
+    error("Arenaways: route data missing from page")
+}
+
+private fun routeNumbers(element: JsonElement): List<String> = when (element) {
+    is JsonObject -> {
+        val match = element.text("href")?.let { Regex("^/treno/([0-9]+)$").matchEntire(it) }
+        listOfNotNull(match?.groupValues?.get(1)) + element.values.flatMap(::routeNumbers)
+    }
+    is JsonArray -> element.flatMap(::routeNumbers)
+    else -> emptyList()
 }
 
 private fun findTrainProps(element: JsonElement, number: String): JsonObject? = when (element) {

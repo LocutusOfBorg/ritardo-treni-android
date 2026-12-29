@@ -41,11 +41,13 @@ import it.trenilive.api.TreniRepository
 import it.trenilive.api.partialCancellationEnd
 import it.trenilive.domain.BoardEntry
 import it.trenilive.domain.ITALO_ORIGIN
+import it.trenilive.domain.ARENAWAYS_ORIGIN
 import it.trenilive.domain.ITALO_STATION_PREFIX
 import it.trenilive.domain.Station
 import it.trenilive.domain.TrainRef
 import it.trenilive.domain.TrainType
 import it.trenilive.domain.trainTypeOf
+import it.trenilive.api.arenawaysStationRoutes
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -116,6 +118,13 @@ fun StationBoardScreen(
                     onClick = { onArrivalsChange(true) },
                 )
             }
+            if (arenawaysStationRoutes(station).isNotEmpty()) {
+                Text(
+                    stringResource(R.string.arenaways_board_partial),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
             when (val b = board) {
                 Load.Loading -> CenteredProgress()
                 is Load.Failed -> ErrorText(b.message)
@@ -168,6 +177,7 @@ fun StationBoardScreen(
 internal fun refOf(entry: BoardEntry): TrainRef? {
     val origin = entry.originCode ?: return null
     return when {
+        origin == ARENAWAYS_ORIGIN -> TrainRef(entry.trainNumber, origin, 0L)
         origin == ITALO_ORIGIN -> TrainRef(
             entry.trainNumber,
             entry.italoBoardStationCode?.let { ITALO_STATION_PREFIX + it } ?: origin,
