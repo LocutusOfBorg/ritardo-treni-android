@@ -21,10 +21,14 @@ class RailRoutingApi(private val client: OkHttpClient = defaultClient()) {
 
     /** The track from [from] to [to], or null when the service finds no connection. */
     suspend fun path(from: GeoPoint, to: GeoPoint): List<GeoPoint>? = withContext(Dispatchers.IO) {
+        requestPath(from, to, PROFILE) ?: requestPath(from, to, FALLBACK_PROFILE)
+    }
+
+    private fun requestPath(from: GeoPoint, to: GeoPoint, profile: String): List<GeoPoint>? {
         val url = BASE_URL.toHttpUrl().newBuilder()
             .addQueryParameter("point", "${from.lat},${from.lon}")
             .addQueryParameter("point", "${to.lat},${to.lon}")
-            .addQueryParameter("profile", PROFILE)
+            .addQueryParameter("profile", profile)
             .addQueryParameter("points_encoded", "false")
             .addQueryParameter("instructions", "false")
             .addQueryParameter("calc_points", "true")
@@ -32,15 +36,18 @@ class RailRoutingApi(private val client: OkHttpClient = defaultClient()) {
         val request = Request.Builder().url(url).header("User-Agent", USER_AGENT).build()
         client.newCall(request).execute().use { response ->
             // The service answers 400 when no connection exists, with a message instead of paths.
-            if (response.code == 400) null else parseRailPath(response.body?.string().orEmpty())
+            if (response.code == 400) return null
+            check(response.isSuccessful) { "OpenRailRouting HTTP ${response.code}" }
+            return parseRailPath(checkNotNull(response.body) { "OpenRailRouting: empty response" }.string())
         }
     }
 
     companion object {
         const val BASE_URL = "https://routing.openrailrouting.org/route"
 
-        /** Covers both conventional and high-speed lines; the TGV-only restriction would leave out Italian lines. */
+        /** Prefer the existing profile, then include tracks it cannot route over. */
         const val PROFILE = "tgv_all"
+        const val FALLBACK_PROFILE = "all_tracks"
 
         /** The service requires the application to identify itself. */
         const val USER_AGENT = "RitardoTreni-Android"
