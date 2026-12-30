@@ -358,9 +358,12 @@ class TreniRepository(
             async {
                 val local = when {
                     stop.code == null -> catalogueLocationForNameOnly(catalogue, stop.station)
-                    stop.code in CORRECTED_STATION_CODES ->
-                        catalogue.singleOrNull { it.station.code == stop.code }?.location
-                    else -> null
+                    else -> catalogue.asSequence()
+                        .filter { it.station.code == stop.code }
+                        .map { it.location }
+                        .distinct()
+                        .singleOrNull()
+                        ?.takeIf { it.isInItaly() }
                 }
                 local ?: locate(stop.code, stop.station)
             }
@@ -426,9 +429,6 @@ class TreniRepository(
 
         /** Keeps the map from opening a burst of routing requests at once. */
         const val RAIL_PARALLEL_REQUESTS = 4
-
-        /** The operator positions for these cross-border stations are not at the railway stops. */
-        val CORRECTED_STATION_CODES = setOf("S00618", "S00619", "S00634", "S00620", "S00621", "S00622")
 
         /** A routed track longer than this multiple of the straight distance (plus the extra km) is a detour. */
         const val MAX_RAIL_DETOUR = 2.0

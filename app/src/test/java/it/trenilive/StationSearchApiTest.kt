@@ -74,6 +74,49 @@ class StationSearchApiTest {
     }
 
     @Test
+    fun codedStopUsesMatchingCatalogueCodeRatherThanNameOrOperator() = runBlocking {
+        val requests = AtomicInteger()
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            requests.incrementAndGet()
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                .code(200).message("OK").body("""{"lat":45.3,"lon":7.6}""".toResponseBody()).build()
+        }.build()
+        val repository = TreniRepository(viaggiaTreno = ViaggiaTrenoApi(client))
+        val stop = TrainStop("SAME NAME", "TEST-GENERAL", "", null, null, null, null, null, false)
+        val point = GeoPoint(44.2, 7.5)
+        val catalogue = listOf(
+            LocatedStation(Station("SAME NAME", "OTHER"), GeoPoint(45.0, 8.0)),
+            LocatedStation(Station("OTHER NAME", "TEST-GENERAL"), point),
+        )
+
+        assertEquals(listOf(point), repository.stopLocations(listOf(stop), catalogue))
+        assertEquals(0, requests.get())
+    }
+
+    @Test
+    fun ambiguousOrInvalidCatalogueCodeFallsBackToOperator() = runBlocking {
+        val requests = AtomicInteger()
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            requests.incrementAndGet()
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                .code(200).message("OK").body("""{"lat":45.3,"lon":7.6}""".toResponseBody()).build()
+        }.build()
+        val repository = TreniRepository(viaggiaTreno = ViaggiaTrenoApi(client))
+        val stops = listOf(
+            TrainStop("AMBIGUOUS", "TEST-AMBIGUOUS", "", null, null, null, null, null, false),
+            TrainStop("INVALID", "TEST-INVALID", "", null, null, null, null, null, false),
+        )
+        val catalogue = listOf(
+            LocatedStation(Station("AMBIGUOUS", "TEST-AMBIGUOUS"), GeoPoint(44.0, 7.0)),
+            LocatedStation(Station("AMBIGUOUS", "TEST-AMBIGUOUS"), GeoPoint(45.0, 8.0)),
+            LocatedStation(Station("INVALID", "TEST-INVALID"), GeoPoint(0.0, 0.0)),
+        )
+
+        assertEquals(listOf(GeoPoint(45.3, 7.6), GeoPoint(45.3, 7.6)), repository.stopLocations(stops, catalogue))
+        assertEquals(2, requests.get())
+    }
+
+    @Test
     fun mapUsesCorrectedCatalogueCoordinatesForCrossBorderStops() = runBlocking {
         val requests = AtomicInteger()
         val client = OkHttpClient.Builder().addInterceptor { chain ->
