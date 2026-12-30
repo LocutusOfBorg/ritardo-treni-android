@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.55 (versionCode 55)
+
+- Update confidently matched station coordinates using OpenStreetMap railway data.
+
 ## 0.54 (versionCode 54)
 
 - Use unique bundled station-code coordinates for all train maps, falling back to the operator when unavailable.
