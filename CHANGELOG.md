@@ -1,8 +1,11 @@
 # Changelog
 
-## 0.53 (versionCode 53)
+## 0.54 (versionCode 54)
 
 - Use unique bundled station-code coordinates for all train maps, falling back to the operator when unavailable.
+
+## 0.53 (versionCode 53)
+
 - Use OpenRailRouting's any-track profile when its default profile cannot route a train line.
 - Correct Manta station's coordinates.
 - Correct the positions of stations on the Cuneo–Breil line so map routes follow the railway.
