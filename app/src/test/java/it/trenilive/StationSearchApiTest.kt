@@ -72,4 +72,35 @@ class StationSearchApiTest {
         val catalogue = listOf(LocatedStation(Station("BUSCA", "S00704"), GeoPoint(44.520585, 7.481589)))
         assertEquals(listOf(GeoPoint(45.3, 7.6)), repository.stopLocations(listOf(stop), catalogue))
     }
+
+    @Test
+    fun mapUsesCorrectedCatalogueCoordinatesForCrossBorderStops() = runBlocking {
+        val requests = AtomicInteger()
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            requests.incrementAndGet()
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                .code(200).message("OK").body("""{"lat":44.05,"lon":7.59}""".toResponseBody()).build()
+        }.build()
+        val repository = TreniRepository(viaggiaTreno = ViaggiaTrenoApi(client))
+        val catalogue = listOf(
+            LocatedStation(Station("LA BRIGUE", "S00634"), GeoPoint(44.0625669, 7.6056235)),
+            LocatedStation(Station("ST.DALMAS DE TENDE", "S00620"), GeoPoint(44.0558738, 7.5840056)),
+        )
+        val stops = catalogue.map { TrainStop(it.station.name, it.station.code, "", null, null, null, null, null, false) }
+
+        assertEquals(catalogue.map { it.location }, repository.stopLocations(stops, catalogue))
+        assertEquals(0, requests.get())
+    }
+
+    @Test
+    fun correctedStationFallsBackToOperatorWhenAbsentFromCatalogue() = runBlocking {
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                .code(200).message("OK").body("""{"lat":44.05,"lon":7.59}""".toResponseBody()).build()
+        }.build()
+        val repository = TreniRepository(viaggiaTreno = ViaggiaTrenoApi(client))
+        val stop = TrainStop("FONTAN SAORGE", "S00621", "", null, null, null, null, null, false)
+
+        assertEquals(listOf(GeoPoint(44.05, 7.59)), repository.stopLocations(listOf(stop)))
+    }
 }

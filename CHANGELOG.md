@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.53 (versionCode 53)
 
 - Use OpenRailRouting's any-track profile when its default profile cannot route a train line.
 - Correct Manta station's coordinates.
+- Correct the positions of stations on the Cuneo–Breil line so map routes follow the railway.
 - Use known station coordinates for train-map stops without station codes, including Arenaways services through Busca.
 - Search Arenaways trains by number and show their live route and delays.
 - Add Arenaways trains found on the Cuneo–Savigliano route to its station boards, including Busca. Route search may not list every service.
