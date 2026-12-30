@@ -102,7 +102,7 @@ fun TrainMapScreen(
     val catalogue = remember { StationCatalogue(context) }
     val data = rememberLoad(ref.number, ref.originCode, ref.departureMillis, refresher = refresher) {
         val status = repo.trainStatus(ref)
-        val locations = repo.stopLocations(status.stops)
+        val locations = repo.stopLocations(status.stops, catalogue.locatedStations())
         val legs = if (status.boardRouteUnavailable) emptyList() else repo.railLegs(locations.filterNotNull())
         // The last detection can be a station that is not in the stop list; it is then placed from the catalogue.
         val detected = status.lastStation?.takeIf { status.lastDetectedIndex() < 0 }?.let { catalogue.location(it) }

@@ -142,7 +142,7 @@
     <string name="map_legend_cancelled">Entfallen</string>
     <string name="map_legend_me">Du</string>
     <string name="map_not_a_stop">Kein Halt: Der Zug fährt hier durch, ohne zu halten. Erkannt um %1$s</string>
-    <string name="map_note">ViaggiaTreno veröffentlicht keine Live-Position des Zuges, daher zeigt die Markierung den zuletzt erfassten Bahnhof. Bahnhöfe ohne Koordinaten stehen unter der Karte.</string>
+    <string name="map_note">Die Markierung zeigt den zuletzt erfassten Bahnhof, nicht die Live-Position des Zuges. Bahnhöfe ohne Koordinaten stehen unter der Karte.</string>
     <string name="map_no_positions">Für diesen Zug sind keine Bahnhofspositionen verfügbar.</string>
     <string name="map_attribution">© OpenStreetMap contributors</string>
     <string name="map_no_position_stop">Keine Position</string>

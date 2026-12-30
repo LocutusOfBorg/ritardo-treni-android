@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Use known station coordinates for train-map stops without station codes, including Arenaways services through Busca.
 - Search Arenaways trains by number and show their live route and delays.
 - Add Arenaways trains found on the Cuneo–Savigliano route to its station boards, including Busca. Route search may not list every service.
 - Keep the app's navigation and content above the on-screen keyboard in edge-to-edge layouts.

@@ -3,6 +3,7 @@ package it.trenilive.api
 import it.trenilive.domain.BoardEntry
 import it.trenilive.domain.ARENAWAYS_ORIGIN
 import it.trenilive.domain.GeoPoint
+import it.trenilive.domain.LocatedStation
 import it.trenilive.domain.ITALO_ORIGIN
 import it.trenilive.domain.ITALO_STATION_PREFIX
 import it.trenilive.domain.NewsItem
@@ -14,6 +15,7 @@ import it.trenilive.domain.TrainStatus
 import it.trenilive.domain.TrainStop
 import it.trenilive.domain.distanceKm
 import it.trenilive.domain.comparableName
+import it.trenilive.domain.catalogueLocationForNameOnly
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -351,8 +353,13 @@ class TreniRepository(
         }
 
     /** Coordinates for each stop, in route order. An entry is null when the station has no known position. */
-    suspend fun stopLocations(stops: List<TrainStop>): List<GeoPoint?> = coroutineScope {
-        stops.map { stop -> async { locate(stop.code, stop.station) } }.awaitAll()
+    suspend fun stopLocations(stops: List<TrainStop>, catalogue: List<LocatedStation> = emptyList()): List<GeoPoint?> = coroutineScope {
+        stops.map { stop ->
+            async {
+                val local = if (stop.code == null) catalogueLocationForNameOnly(catalogue, stop.station) else null
+                local ?: locate(stop.code, stop.station)
+            }
+        }.awaitAll()
     }
 
     /**

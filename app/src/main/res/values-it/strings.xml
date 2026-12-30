@@ -142,7 +142,7 @@
     <string name="map_legend_cancelled">Soppresse</string>
     <string name="map_legend_me">Tu</string>
     <string name="map_not_a_stop">Non è una fermata: il treno passa senza fermarsi. Rilevato alle %1$s</string>
-    <string name="map_note">ViaggiaTreno non pubblica la posizione in tempo reale del treno, quindi il segnaposto indica l\'ultima stazione rilevata. Le stazioni senza coordinate sono elencate sotto la mappa.</string>
+    <string name="map_note">Il segnaposto indica l\'ultima stazione rilevata, non la posizione in tempo reale del treno. Le stazioni senza coordinate sono elencate sotto la mappa.</string>
     <string name="map_no_positions">Per questo treno non sono disponibili le posizioni delle stazioni.</string>
     <string name="map_attribution">© OpenStreetMap contributors</string>
     <string name="map_no_position_stop">Posizione non disponibile</string>

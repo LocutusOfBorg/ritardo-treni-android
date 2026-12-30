@@ -142,7 +142,7 @@
     <string name="map_legend_cancelled">Cancelled</string>
     <string name="map_legend_me">You</string>
     <string name="map_not_a_stop">Not a stop: the train passes here without stopping. Detected at %1$s</string>
-    <string name="map_note">ViaggiaTreno does not publish the live position of a train, so the marker shows its last detected station. Stations without coordinates are listed below the map.</string>
+    <string name="map_note">The marker shows the last detected station, not the live train position. Stations without coordinates are listed below the map.</string>
     <string name="map_no_positions">No station positions are available for this train.</string>
     <string name="map_attribution">© OpenStreetMap contributors</string>
     <string name="map_no_position_stop">No position</string>

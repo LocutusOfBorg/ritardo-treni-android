@@ -48,6 +48,17 @@ fun catalogueLocation(catalogue: List<LocatedStation>, name: String): GeoPoint? 
     return catalogue.firstOrNull { comparableName(it.station.name) == wanted }?.location
 }
 
+/** Only use a name-only stop when its catalogue match has a unique position. */
+fun catalogueLocationForNameOnly(catalogue: List<LocatedStation>, name: String): GeoPoint? {
+    val wanted = comparableName(name)
+    if (wanted.isEmpty()) return null
+    return catalogue.asSequence()
+        .filter { comparableName(it.station.name) == wanted }
+        .map { it.location }
+        .distinct()
+        .singleOrNull()
+}
+
 /** A point on the rail track: the leg it lies on and the index of the track vertex nearest to it. */
 data class TrackPosition(val leg: Int, val vertex: Int)
 
