@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.56 (versionCode 56)
+
+- Retry railway routes when a profile snaps a station to a distant track.
+- Correct the position of Bazzano (FER) station.
+
 ## 0.55 (versionCode 55)
 
 - Update confidently matched station coordinates using OpenStreetMap railway data.

@@ -1,6 +1,7 @@
 package it.trenilive.api
 
 import it.trenilive.domain.GeoPoint
+import it.trenilive.domain.distanceKm
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -39,6 +40,10 @@ class RailRoutingApi(private val client: OkHttpClient = defaultClient()) {
             if (response.code == 400) return null
             check(response.isSuccessful) { "OpenRailRouting HTTP ${response.code}" }
             return parseRailPath(checkNotNull(response.body) { "OpenRailRouting: empty response" }.string())
+                ?.takeIf { path ->
+                    distanceKm(from, path.first()) <= MAX_SNAP_DISTANCE_KM &&
+                        distanceKm(to, path.last()) <= MAX_SNAP_DISTANCE_KM
+                }
         }
     }
 
@@ -48,6 +53,9 @@ class RailRoutingApi(private val client: OkHttpClient = defaultClient()) {
         /** Prefer the existing profile, then include tracks it cannot route over. */
         const val PROFILE = "tgv_all"
         const val FALLBACK_PROFILE = "all_tracks"
+
+        /** Reject routes snapped to a different, distant railway line. */
+        private const val MAX_SNAP_DISTANCE_KM = 0.5
 
         /** The service requires the application to identify itself. */
         const val USER_AGENT = "RitardoTreni-Android"
