@@ -27,6 +27,12 @@
     <string name="location_unavailable">Location unavailable. Turn on location and try again.</string>
     <string name="station_code">Code %1$s</string>
     <string name="departures">Departures</string>
+    <string name="board_legend_title">Colour legend</string>
+    <string name="board_legend_close">Close</string>
+    <string name="board_legend_departures">Card background:\nGreen: departure from this station is confirmed.\nPurple: departure from this station is not yet confirmed, even if the train has left its origin or arrived at the platform.</string>
+    <string name="board_legend_arrivals">Card background:\nGreen: arrival at this station is confirmed.\nPurple: arrival at this station is not yet confirmed.</string>
+    <string name="board_legend_delay">Delay badge:\nGreen: on time or early.\nYellow: 1–5 minutes late.\nOrange: 6–14 minutes late.\nRed: 15 minutes or more late.\nLight green with “%1$s”: delay unavailable.\nRed cancellation text: train or stop cancelled.</string>
+    <string name="board_legend_destination">“Arrived” on this board refers to this station, not necessarily the final destination. The background does not distinguish a completed journey; open the train details to check its final arrival.</string>
     <string name="arrivals">Arrivals</string>
     <string name="no_arrivals">No arrivals in the next hours.</string>
     <string name="no_departures">No departures in the next hours.</string>

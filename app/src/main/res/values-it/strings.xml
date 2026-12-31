@@ -27,6 +27,12 @@
     <string name="location_unavailable">Posizione non disponibile. Attiva la localizzazione e riprova.</string>
     <string name="station_code">Codice %1$s</string>
     <string name="departures">Partenze</string>
+    <string name="board_legend_title">Legenda dei colori</string>
+    <string name="board_legend_close">Chiudi</string>
+    <string name="board_legend_departures">Sfondo della scheda:\nVerde: partenza da questa stazione confermata.\nViola: partenza da questa stazione non ancora confermata, anche se il treno è partito dalla sua origine o è arrivato al binario.</string>
+    <string name="board_legend_arrivals">Sfondo della scheda:\nVerde: arrivo in questa stazione confermato.\nViola: arrivo in questa stazione non ancora confermato.</string>
+    <string name="board_legend_delay">Indicatore del ritardo:\nVerde: in orario o in anticipo.\nGiallo: 1–5 minuti di ritardo.\nArancione: 6–14 minuti di ritardo.\nRosso: almeno 15 minuti di ritardo.\nVerde chiaro con “%1$s”: ritardo non disponibile.\nTesto rosso di cancellazione: treno o fermata soppressi.</string>
+    <string name="board_legend_destination">“Arrivato” nel tabellone si riferisce a questa stazione, non necessariamente alla destinazione finale. Lo sfondo non distingue una corsa conclusa: apri i dettagli del treno per verificare il suo arrivo finale.</string>
     <string name="arrivals">Arrivi</string>
     <string name="no_arrivals">Nessun arrivo nelle prossime ore.</string>
     <string name="no_departures">Nessuna partenza nelle prossime ore.</string>

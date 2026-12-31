@@ -27,6 +27,12 @@
     <string name="location_unavailable">Position indisponible. Activez la localisation et réessayez.</string>
     <string name="station_code">Code %1$s</string>
     <string name="departures">Départs</string>
+    <string name="board_legend_title">Légende des couleurs</string>
+    <string name="board_legend_close">Fermer</string>
+    <string name="board_legend_departures">Fond de la fiche :\nVert : départ de cette gare confirmé.\nViolet : départ de cette gare pas encore confirmé, même si le train a quitté son origine ou est arrivé au quai.</string>
+    <string name="board_legend_arrivals">Fond de la fiche :\nVert : arrivée à cette gare confirmée.\nViolet : arrivée à cette gare pas encore confirmée.</string>
+    <string name="board_legend_delay">Indicateur de retard :\nVert : à l\'heure ou en avance.\nJaune : 1–5 minutes de retard.\nOrange : 6–14 minutes de retard.\nRouge : au moins 15 minutes de retard.\nVert clair avec “%1$s” : retard indisponible.\nTexte rouge d\'annulation : train ou arrêt supprimé.</string>
+    <string name="board_legend_destination">« Arrivé » sur ce tableau concerne cette gare, pas forcément la destination finale. Le fond ne distingue pas un trajet terminé : ouvrez les détails du train pour vérifier son arrivée finale.</string>
     <string name="arrivals">Arrivées</string>
     <string name="no_arrivals">Aucune arrivée dans les prochaines heures.</string>
     <string name="no_departures">Aucun départ dans les prochaines heures.</string>

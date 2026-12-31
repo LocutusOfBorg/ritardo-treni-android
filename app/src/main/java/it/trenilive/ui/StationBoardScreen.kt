@@ -4,6 +4,8 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -69,7 +71,28 @@ fun StationBoardScreen(
     var hideCancelled by remember { mutableStateOf(false) }
     var hidePassed by remember { mutableStateOf(false) }
     var pendingMonitor by remember { mutableStateOf<BoardEntry?>(null) }
+    var showLegend by remember { mutableStateOf(false) }
     val board = rememberLoad(station.code, arrivals, refresher = refresher) { repo.stationBoard(station, arrivals) }
+
+    if (showLegend) {
+        AlertDialog(
+            onDismissRequest = { showLegend = false },
+            title = { Text(stringResource(R.string.board_legend_title)) },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(stringResource(if (arrivals) R.string.board_legend_arrivals else R.string.board_legend_departures))
+                    Text(stringResource(R.string.board_legend_delay, stringResource(R.string.not_available)))
+                    Text(stringResource(R.string.board_legend_destination))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLegend = false }) { Text(stringResource(R.string.board_legend_close)) }
+            },
+        )
+    }
 
     pendingMonitor?.let { entry ->
         val ref = refOf(entry)
@@ -124,6 +147,9 @@ fun StationBoardScreen(
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(top = 8.dp),
                 )
+            }
+            TextButton(onClick = { showLegend = true }) {
+                Text(stringResource(R.string.board_legend_title))
             }
             when (val b = board) {
                 Load.Loading -> CenteredProgress()

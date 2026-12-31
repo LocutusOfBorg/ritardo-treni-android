@@ -27,6 +27,12 @@
     <string name="location_unavailable">Standort nicht verfügbar. Aktiviere die Ortung und versuche es erneut.</string>
     <string name="station_code">Code %1$s</string>
     <string name="departures">Abfahrten</string>
+    <string name="board_legend_title">Farblegende</string>
+    <string name="board_legend_close">Schließen</string>
+    <string name="board_legend_departures">Kartenhintergrund:\nGrün: Abfahrt von diesem Bahnhof bestätigt.\nViolett: Abfahrt von diesem Bahnhof noch nicht bestätigt, auch wenn der Zug seinen Startbahnhof verlassen hat oder am Bahnsteig angekommen ist.</string>
+    <string name="board_legend_arrivals">Kartenhintergrund:\nGrün: Ankunft an diesem Bahnhof bestätigt.\nViolett: Ankunft an diesem Bahnhof noch nicht bestätigt.</string>
+    <string name="board_legend_delay">Verspätungsanzeige:\nGrün: pünktlich oder zu früh.\nGelb: 1–5 Minuten Verspätung.\nOrange: 6–14 Minuten Verspätung.\nRot: mindestens 15 Minuten Verspätung.\nHellgrün mit „%1$s“: Verspätung unbekannt.\nRoter Ausfalltext: Zug oder Halt entfällt.</string>
+    <string name="board_legend_destination">„Angekommen“ auf dieser Tafel bezieht sich auf diesen Bahnhof, nicht unbedingt auf das Endziel. Der Hintergrund kennzeichnet keine abgeschlossene Fahrt; prüfe die endgültige Ankunft in den Zugdetails.</string>
     <string name="arrivals">Ankünfte</string>
     <string name="no_arrivals">Keine Ankünfte in den nächsten Stunden.</string>
     <string name="no_departures">Keine Abfahrten in den nächsten Stunden.</string>

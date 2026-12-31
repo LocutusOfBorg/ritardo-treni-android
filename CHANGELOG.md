@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add a departures/arrivals colour legend distinguishing station progress, delay badges and final-destination arrival.
 - Explain all map colours and solid/dashed route lines in a legend below the map.
 - Add spacing between every train-map legend circle and its label.
 - Draw railway routes as continuous paths with rounded joins to avoid seams between short segments.

@@ -27,6 +27,12 @@
     <string name="location_unavailable">Ubicación no disponible. Activa la localización e inténtalo de nuevo.</string>
     <string name="station_code">Código %1$s</string>
     <string name="departures">Salidas</string>
+    <string name="board_legend_title">Leyenda de colores</string>
+    <string name="board_legend_close">Cerrar</string>
+    <string name="board_legend_departures">Fondo de la tarjeta:\nVerde: salida de esta estación confirmada.\nMorado: salida de esta estación aún no confirmada, aunque el tren haya salido de su origen o llegado al andén.</string>
+    <string name="board_legend_arrivals">Fondo de la tarjeta:\nVerde: llegada a esta estación confirmada.\nMorado: llegada a esta estación aún no confirmada.</string>
+    <string name="board_legend_delay">Indicador de retraso:\nVerde: puntual o adelantado.\nAmarillo: 1–5 minutos de retraso.\nNaranja: 6–14 minutos de retraso.\nRojo: al menos 15 minutos de retraso.\nVerde claro con “%1$s”: retraso no disponible.\nTexto rojo de cancelación: tren o parada suprimidos.</string>
+    <string name="board_legend_destination">«Llegado» en este panel se refiere a esta estación, no necesariamente al destino final. El fondo no distingue un viaje terminado; abre los detalles del tren para comprobar su llegada final.</string>
     <string name="arrivals">Llegadas</string>
     <string name="no_arrivals">No hay llegadas en las próximas horas.</string>
     <string name="no_departures">No hay salidas en las próximas horas.</string>
