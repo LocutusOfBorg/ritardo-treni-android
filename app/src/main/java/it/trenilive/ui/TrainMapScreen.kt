@@ -162,7 +162,7 @@ fun TrainMapScreen(
     ) {
     Column(Modifier.fillMaxSize()) {
         ScreenHeader(
-            stringResource(R.string.map_title, ref.number),
+            stringResource(R.string.train_title, ref.number),
             onBack = onBack,
             onRefresh = { refresher.refresh() },
             refreshing = refresher.busy,
@@ -170,7 +170,7 @@ fun TrainMapScreen(
             onToggleFavourite = onToggleFavourite,
             isTracked = isTracked,
             onToggleTracked = onToggleTracked,
-            actionsBelowTitle = true,
+            compact = true,
         )
         when (val d = data) {
             Load.Loading -> CenteredProgress()

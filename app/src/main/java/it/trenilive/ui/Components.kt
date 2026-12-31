@@ -132,14 +132,15 @@ fun AutoRefresh(onTick: () -> Unit) {
 
 /** The refresh icon turns while [spinning], so the user sees that a reload is running. */
 @Composable
-private fun RefreshIcon(spinning: Boolean) {
+private fun RefreshIcon(spinning: Boolean, compact: Boolean = false) {
     val angle by rememberInfiniteTransition(label = "refresh").animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing)),
         label = "refreshAngle",
     )
-    val modifier = if (spinning) Modifier.rotate(angle) else Modifier
+    val sized = if (compact) Modifier.size(20.dp) else Modifier
+    val modifier = if (spinning) sized.rotate(angle) else sized
     Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh), modifier = modifier)
 }
 
@@ -331,23 +332,24 @@ fun DelayChip(delayMin: Int?, arrived: Boolean = false, modifier: Modifier = Mod
 }
 
 @Composable
-fun TrackButton(tracked: Boolean, onClick: () -> Unit) {
+fun TrackButton(tracked: Boolean, onClick: () -> Unit, compact: Boolean = false) {
     IconButton(onClick = onClick) {
         Icon(
             Icons.Default.Notifications,
             contentDescription = stringResource(if (tracked) R.string.track_remove else R.string.track_add),
             tint = if (tracked) Color(0xFFFFB300) else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = if (compact) Modifier.size(20.dp) else Modifier,
         )
     }
 }
 
 /** The one star used for favourites everywhere: yellow when on, grey outline when off. */
 @Composable
-fun StarButton(on: Boolean, onClick: () -> Unit, tint: Color? = null) {
+fun StarButton(on: Boolean, onClick: () -> Unit, tint: Color? = null, compact: Boolean = false) {
     IconButton(onClick = onClick) {
         Text(
             if (on) "★" else "☆",
-            fontSize = 24.sp,
+            fontSize = if (compact) 20.sp else 24.sp,
             color = tint ?: if (on) Color(0xFFFFB300) else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -364,31 +366,37 @@ fun ScreenHeader(
     isTracked: Boolean = false,
     onToggleTracked: (() -> Unit)? = null,
     actionsBelowTitle: Boolean = false,
+    compact: Boolean = false,
 ) {
     val actions: @Composable () -> Unit = {
         Row {
-            if (onToggleTracked != null) TrackButton(tracked = isTracked, onClick = onToggleTracked)
-            if (onToggleFavourite != null) StarButton(on = isFavourite, onClick = onToggleFavourite)
+            if (onToggleTracked != null) TrackButton(tracked = isTracked, onClick = onToggleTracked, compact = compact)
+            if (onToggleFavourite != null) StarButton(on = isFavourite, onClick = onToggleFavourite, compact = compact)
             if (onRefresh != null) {
                 IconButton(onClick = onRefresh) {
-                    RefreshIcon(spinning = refreshing)
+                    RefreshIcon(spinning = refreshing, compact = compact)
                 }
             }
         }
     }
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = if (compact) 0.dp else 8.dp, vertical = 8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back))
+                        Icon(
+                            Icons.Default.ArrowBack,
+                            contentDescription = stringResource(R.string.back),
+                            modifier = if (compact) Modifier.size(20.dp) else Modifier,
+                        )
                     }
                 }
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = if (compact) MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp)
+                        else MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     maxLines = if (actionsBelowTitle) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
