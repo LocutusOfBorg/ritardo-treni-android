@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Place the station-board colour legend in an info button beside departures/arrivals to save vertical space.
 - Add a departures/arrivals colour legend distinguishing station progress, delay badges and final-destination arrival.
 - Explain all map colours and solid/dashed route lines in a legend below the map.
 - Add spacing between every train-map legend circle and its label.
