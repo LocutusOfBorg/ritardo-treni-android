@@ -8,6 +8,8 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.provider.Settings
 import android.view.MotionEvent
+import android.view.View
+import android.widget.TextView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -83,6 +85,7 @@ import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
+import org.osmdroid.views.overlay.infowindow.MarkerInfoWindow
 
 
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
@@ -397,6 +400,13 @@ private fun RouteMap(
         },
         update = { map ->
             map.overlays.clear()
+            val popup = object : MarkerInfoWindow(R.layout.map_station_bubble, map) {
+                override fun onOpen(item: Any) {
+                    super.onOpen(item)
+                    val description = view.findViewById<TextView>(R.id.bubble_description)
+                    description.visibility = if (description.text.isEmpty()) View.GONE else View.VISIBLE
+                }
+            }
             val points = located.map { (_, p) -> OsmPoint(p.lat, p.lon) }
             val departedIndex = status.stops.indexOfLast { it.departureActualMillis != null }
             val lines = if (status.boardRouteUnavailable) emptyList()
@@ -442,6 +452,7 @@ private fun RouteMap(
                         relatedObject = index
                         icon = dotIcon(map.context, color, size)
                         title = status.stops[index].station
+                        infoWindow = popup
                         setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                         setOnMarkerClickListener { marker, _ ->
                             map.controller.animateTo(marker.position)
@@ -458,6 +469,7 @@ private fun RouteMap(
                         icon = dotIcon(map.context, PassedStopColor, 20, filled = false)
                         setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                         title = station.name
+                        infoWindow = popup
                         snippet = map.context.getString(R.string.map_not_a_stop, formatTime(station.detectedMillis))
                         setOnMarkerClickListener { marker, _ ->
                             marker.showInfoWindow()
@@ -474,6 +486,7 @@ private fun RouteMap(
                         icon = dotIcon(map.context, MyPositionColor, 18)
                         setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                         title = map.context.getString(R.string.map_legend_me)
+                        infoWindow = popup
                         setOnMarkerClickListener { marker, _ ->
                             map.controller.animateTo(position)
                             marker.showInfoWindow()
