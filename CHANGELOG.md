@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.57 (versionCode 57)
 
 - Place the station-board colour legend in an info button beside departures/arrivals to save vertical space.
 - Add a departures/arrivals colour legend distinguishing station progress, delay badges and final-destination arrival.
