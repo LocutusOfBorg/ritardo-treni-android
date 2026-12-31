@@ -297,7 +297,10 @@ private fun TrainMapContent(
 
 @Composable
 private fun MapLegendItem(color: Color, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
         LegendDot(color)
         Text(label, style = MaterialTheme.typography.bodySmall)
     }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add spacing between every train-map legend circle and its label.
 - Draw railway routes as continuous paths with rounded joins to avoid seams between short segments.
 - Keep train-map title and actions on one compact row, without the redundant "Map" suffix.
 - Use compact white map popups with smaller text instead of the default grey bubbles.
