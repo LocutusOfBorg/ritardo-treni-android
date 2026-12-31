@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Monitor refresh and pull-to-refresh move all saved train dates to today together, preserving departure times and notifications.
+- In the train map and its stop list, short press focuses the station; long press opens its departures/arrivals board. Selected list stops are highlighted on the map.
+
 ## 0.56 (versionCode 56)
 
 - Retry railway routes when a profile snaps a station to a distant track.

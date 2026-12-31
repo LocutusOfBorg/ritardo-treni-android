@@ -141,6 +141,18 @@ fun TreniLiveApp(
         if (trackedTrains.contains(old)) setTrackedTrains(trackedTrains.map { if (it == old) new else it })
     }
 
+    fun useTodayForAllFavouriteTrains() {
+        val now = System.currentTimeMillis()
+        val favourites = monitorTrainsOnToday(favouriteTrains.toList(), now)
+        val tracked = monitorTrainsOnToday(trackedTrains.toList(), now)
+        if (favourites != favouriteTrains) {
+            favouriteTrains.clear()
+            favouriteTrains.addAll(favourites)
+            prefs.saveFavouriteTrains(favourites)
+        }
+        if (tracked != trackedTrains) setTrackedTrains(tracked)
+    }
+
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val ref = pendingTrack
         pendingTrack = null
@@ -318,6 +330,7 @@ fun TreniLiveApp(
                         onTrackChange = ::setTrainTracked,
                         onRemoveTrain = ::toggleFavouriteTrain,
                         onReplaceTrain = ::replaceFavouriteTrain,
+                        onUseTodayForAll = ::useTodayForAllFavouriteTrains,
                         onOpenTrain = { open(Detail.Train(it)) },
                     )
                     Tab.INFO -> InfoScreen(

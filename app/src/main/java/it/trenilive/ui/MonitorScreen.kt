@@ -57,6 +57,11 @@ internal fun departureOnToday(departureMillis: Long, now: Long = System.currentT
     }.timeInMillis
 }
 
+internal fun monitorTrainsOnToday(trains: List<TrainRef>, now: Long): List<TrainRef> =
+    trains.map { ref ->
+        if (ref.departureMillis > 0) ref.copy(departureMillis = departureOnToday(ref.departureMillis, now)) else ref
+    }.distinct()
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MonitorScreen(
@@ -66,6 +71,7 @@ fun MonitorScreen(
     onTrackChange: (TrainRef, Boolean) -> Unit,
     onRemoveTrain: (TrainRef) -> Unit,
     onReplaceTrain: (TrainRef, TrainRef) -> Unit,
+    onUseTodayForAll: () -> Unit,
     onOpenTrain: (TrainRef) -> Unit,
 ) {
     var onlyDelayed by remember { mutableStateOf(false) }
@@ -95,13 +101,19 @@ fun MonitorScreen(
 
     PullToRefreshBox(
         isRefreshing = refresher.busy && refresher.pulled && loaded !is Load.Loading,
-        onRefresh = { refresher.pull() },
+        onRefresh = {
+            onUseTodayForAll()
+            refresher.pull()
+        },
         modifier = Modifier.fillMaxSize(),
     ) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         ScreenHeader(
             stringResource(R.string.monitor_title),
-            onRefresh = { refresher.refresh() },
+            onRefresh = {
+                onUseTodayForAll()
+                refresher.refresh()
+            },
             refreshing = refresher.busy,
         )
         Text(

@@ -7,6 +7,7 @@ import android.graphics.DashPathEffect
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.provider.Settings
+import android.view.MotionEvent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -420,25 +421,31 @@ private fun RouteMap(
             }
             located.forEach { (index, point) ->
                 val isLast = index == lastIndex
-                val size = if (isLast) 40 else 26
+                val isFocused = index == focus?.index
+                val size = if (isLast || isFocused) 40 else 26
                 val color = when {
                     states[index].cancelled -> CancelledStopColor
                     states[index].passed -> PassedStopColor
                     else -> UpcomingStopColor
                 }
                 map.overlays.add(
-                    Marker(map).apply {
+                    object : Marker(map) {
+                        override fun onLongPress(event: MotionEvent, mapView: MapView): Boolean {
+                            if (!hitTest(event, mapView)) return false
+                            val stop = status.stops[index]
+                            val code = stop.code ?: return super.onLongPress(event, mapView)
+                            onOpenStation(Station(stop.station, code))
+                            return true
+                        }
+                    }.apply {
                         position = OsmPoint(point.lat, point.lon)
                         relatedObject = index
                         icon = dotIcon(map.context, color, size)
+                        title = status.stops[index].station
                         setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                         setOnMarkerClickListener { marker, _ ->
-                            val code = status.stops[index].code
-                            if (code != null) {
-                                onOpenStation(Station(status.stops[index].station, code))
-                            } else {
-                                marker.showInfoWindow()
-                            }
+                            map.controller.animateTo(marker.position)
+                            marker.showInfoWindow()
                             true
                         }
                     },
@@ -490,9 +497,7 @@ private fun RouteMap(
                 appliedFocus[0] = focus
                 map.overlays.filterIsInstance<Marker>().firstOrNull { it.relatedObject == focus.index }?.let { marker ->
                     map.controller.animateTo(marker.position)
-                    // Same action as tapping the dot: stations open the board, other stops get no bubble.
-                    val stop = status.stops[focus.index]
-                    stop.code?.let { code -> onOpenStation(Station(stop.station, code)) }
+                    marker.showInfoWindow()
                 }
             }
             // A locate tap centres on the live dot; if the first fix has not arrived yet, centring waits for it.
