@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Draw railway routes as continuous paths with rounded joins to avoid seams between short segments.
 - Keep train-map title and actions on one compact row, without the redundant "Map" suffix.
 - Use compact white map popups with smaller text instead of the default grey bubbles.
 - Monitor refresh and pull-to-refresh move all saved train dates to today together, preserving departure times and notifications.

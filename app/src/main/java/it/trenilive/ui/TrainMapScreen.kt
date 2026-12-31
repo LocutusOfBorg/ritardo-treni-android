@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.graphics.DashPathEffect
+import android.graphics.Paint
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.provider.Settings
@@ -419,9 +420,12 @@ private fun RouteMap(
                 }
                 listOf(Color.White to 18f, color to 12f).forEach { (lineColor, width) ->
                     val line = Polyline(map).apply {
+                        usePath(true)
                         setPoints(segment.points.map { OsmPoint(it.lat, it.lon) })
                         outlinePaint.color = colorArgb(lineColor)
                         outlinePaint.strokeWidth = width
+                        outlinePaint.strokeCap = Paint.Cap.ROUND
+                        outlinePaint.strokeJoin = Paint.Join.ROUND
                         if (segment.approximate) outlinePaint.pathEffect = DashPathEffect(floatArrayOf(24f, 18f), 0f)
                         // Only station markers should respond to taps; the route line has no info to show.
                         setOnClickListener { _, _, _ -> true }
