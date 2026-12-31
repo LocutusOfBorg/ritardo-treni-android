@@ -137,10 +137,12 @@
     <string name="open_map">Mapa</string>
     <string name="buy_tickets_title">Comprar billetes</string>
     <string name="map_title">Tren %1$s · Mapa</string>
-    <string name="map_legend_passed">Pasadas</string>
-    <string name="map_legend_upcoming">Próximas</string>
-    <string name="map_legend_cancelled">Suprimidas</string>
-    <string name="map_legend_me">Tú</string>
+    <string name="map_legend_title">Leyenda del mapa</string>
+    <string name="map_legend_passed">Verde: pasadas</string>
+    <string name="map_legend_upcoming">Morado: próximas</string>
+    <string name="map_legend_cancelled">Rojo: suprimidas</string>
+    <string name="map_legend_me">Azul: tu posición</string>
+    <string name="map_legend_lines">Línea continua: vía ferroviaria. Línea discontinua: recorrido aproximado. Tu posición aparece al activar la ubicación.</string>
     <string name="map_not_a_stop">No es una parada: el tren pasa sin detenerse. Detectado a las %1$s</string>
     <string name="map_note">El marcador muestra la última estación registrada, no la posición del tren en tiempo real. Las estaciones sin coordenadas aparecen debajo del mapa.</string>
     <string name="map_no_positions">No hay posiciones de estaciones disponibles para este tren.</string>

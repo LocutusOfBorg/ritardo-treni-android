@@ -137,10 +137,12 @@
     <string name="open_map">Map</string>
     <string name="buy_tickets_title">Buy tickets</string>
     <string name="map_title">Train %1$s · Map</string>
-    <string name="map_legend_passed">Passed</string>
-    <string name="map_legend_upcoming">Upcoming</string>
-    <string name="map_legend_cancelled">Cancelled</string>
-    <string name="map_legend_me">You</string>
+    <string name="map_legend_title">Map legend</string>
+    <string name="map_legend_passed">Green: passed</string>
+    <string name="map_legend_upcoming">Purple: upcoming</string>
+    <string name="map_legend_cancelled">Red: cancelled</string>
+    <string name="map_legend_me">Blue: your position</string>
+    <string name="map_legend_lines">Solid line: railway track. Dashed line: approximate route. Your position appears when location is enabled.</string>
     <string name="map_not_a_stop">Not a stop: the train passes here without stopping. Detected at %1$s</string>
     <string name="map_note">The marker shows the last detected station, not the live train position. Stations without coordinates are listed below the map.</string>
     <string name="map_no_positions">No station positions are available for this train.</string>

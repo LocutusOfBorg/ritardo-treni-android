@@ -240,16 +240,18 @@ private fun TrainMapContent(
             }
             Text(stringResource(R.string.map_attribution), style = MaterialTheme.typography.labelSmall)
         }
+        Text(
+            stringResource(R.string.map_legend_title),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+        )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             MapLegendItem(PassedStopColor, stringResource(R.string.map_legend_passed))
             MapLegendItem(UpcomingStopColor, stringResource(R.string.map_legend_upcoming))
-            if (states.any { it.cancelled }) {
-                MapLegendItem(CancelledStopColor, stringResource(R.string.map_legend_cancelled))
-            }
-            if (me != null) {
-                MapLegendItem(MyPositionColor, stringResource(R.string.map_legend_me))
-            }
+            MapLegendItem(CancelledStopColor, stringResource(R.string.map_legend_cancelled))
+            MapLegendItem(MyPositionColor, stringResource(R.string.map_legend_me))
         }
+        Text(stringResource(R.string.map_legend_lines), style = MaterialTheme.typography.bodySmall)
         status.partialCancellation?.let {
             Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }

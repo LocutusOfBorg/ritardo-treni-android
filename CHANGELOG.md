@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Explain all map colours and solid/dashed route lines in a legend below the map.
 - Add spacing between every train-map legend circle and its label.
 - Draw railway routes as continuous paths with rounded joins to avoid seams between short segments.
 - Keep train-map title and actions on one compact row, without the redundant "Map" suffix.

@@ -137,10 +137,12 @@
     <string name="open_map">Mappa</string>
     <string name="buy_tickets_title">Acquista biglietti</string>
     <string name="map_title">Treno %1$s · Mappa</string>
-    <string name="map_legend_passed">Già passate</string>
-    <string name="map_legend_upcoming">Prossime</string>
-    <string name="map_legend_cancelled">Soppresse</string>
-    <string name="map_legend_me">Tu</string>
+    <string name="map_legend_title">Legenda della mappa</string>
+    <string name="map_legend_passed">Verde: già passate</string>
+    <string name="map_legend_upcoming">Viola: prossime</string>
+    <string name="map_legend_cancelled">Rosso: soppresse</string>
+    <string name="map_legend_me">Blu: la tua posizione</string>
+    <string name="map_legend_lines">Linea continua: tracciato ferroviario. Linea tratteggiata: percorso approssimativo. La tua posizione appare attivando la localizzazione.</string>
     <string name="map_not_a_stop">Non è una fermata: il treno passa senza fermarsi. Rilevato alle %1$s</string>
     <string name="map_note">Il segnaposto indica l\'ultima stazione rilevata, non la posizione in tempo reale del treno. Le stazioni senza coordinate sono elencate sotto la mappa.</string>
     <string name="map_no_positions">Per questo treno non sono disponibili le posizioni delle stazioni.</string>

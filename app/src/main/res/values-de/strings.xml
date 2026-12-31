@@ -137,10 +137,12 @@
     <string name="open_map">Karte</string>
     <string name="buy_tickets_title">Tickets kaufen</string>
     <string name="map_title">Zug %1$s · Karte</string>
-    <string name="map_legend_passed">Passiert</string>
-    <string name="map_legend_upcoming">Kommend</string>
-    <string name="map_legend_cancelled">Entfallen</string>
-    <string name="map_legend_me">Du</string>
+    <string name="map_legend_title">Kartenlegende</string>
+    <string name="map_legend_passed">Grün: passiert</string>
+    <string name="map_legend_upcoming">Violett: kommend</string>
+    <string name="map_legend_cancelled">Rot: entfallen</string>
+    <string name="map_legend_me">Blau: dein Standort</string>
+    <string name="map_legend_lines">Durchgezogene Linie: Bahnstrecke. Gestrichelte Linie: ungefährer Verlauf. Dein Standort erscheint bei aktivierter Ortung.</string>
     <string name="map_not_a_stop">Kein Halt: Der Zug fährt hier durch, ohne zu halten. Erkannt um %1$s</string>
     <string name="map_note">Die Markierung zeigt den zuletzt erfassten Bahnhof, nicht die Live-Position des Zuges. Bahnhöfe ohne Koordinaten stehen unter der Karte.</string>
     <string name="map_no_positions">Für diesen Zug sind keine Bahnhofspositionen verfügbar.</string>
