@@ -81,7 +81,7 @@ fun StationSearchScreen(
             emptyList<Station>()
         } else {
             delay(300)
-            repo.searchStations(trimmed)
+            repo.searchStations(trimmed, catalogue.namesByCode())
         }
     }
     val trainResults = rememberTrainSearch(repo, trimmed)

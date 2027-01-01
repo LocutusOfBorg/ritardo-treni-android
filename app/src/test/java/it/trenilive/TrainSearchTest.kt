@@ -39,6 +39,35 @@ class TrainSearchTest {
     }.build()
 
     @Test
+    fun stationSearchAddsCatalogueSubstringMatchesAndKeepsOnlineResultsFirst() = runBlocking {
+        val repository = TreniRepository(
+            viaggiaTreno = ViaggiaTrenoApi(client { "LINGOTTO|S99999\nTORINO LINGOTTO|S00452" }),
+        )
+        val catalogue = mapOf(
+            "S00452" to "TORINO LINGOTTO",
+            "S00001" to "LINGOTTO OVEST",
+            "S00002" to "ROMA TERMINI",
+        )
+        assertEquals(
+            listOf(
+                Station("LINGOTTO", "S99999"),
+                Station("TORINO LINGOTTO", "S00452"),
+                Station("LINGOTTO OVEST", "S00001"),
+            ),
+            repository.searchStations("lingotto", catalogue),
+        )
+    }
+
+    @Test
+    fun stationSearchFindsCatalogueNamesWithoutCoordinatesOrMatchingAccents() = runBlocking {
+        val repository = TreniRepository(viaggiaTreno = ViaggiaTrenoApi(client { "" }))
+        val catalogue = mapOf("S00090" to "CIRIÈ", "S00452" to "TORINO LINGOTTO")
+        assertEquals(listOf(Station("CIRIÈ", "S00090")), repository.searchStations("cirie", catalogue))
+        assertEquals(listOf(Station("TORINO LINGOTTO", "S00452")), repository.searchStations(" lingotto ", catalogue))
+        assertEquals(emptyList<Station>(), repository.searchStations("unknown", catalogue))
+    }
+
+    @Test
     fun mergesLegacyItaloRecentWithItsOnlyStationBackedReference() {
         val legacy = TrainRef("9916", ITALO_ORIGIN, 0L)
         val board = TrainRef("9916", "ITALO:OUE", 0L)

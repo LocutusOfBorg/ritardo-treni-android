@@ -211,11 +211,13 @@ private fun HistoryTrainCard(
 internal fun ItaloStationFallback(number: String, repo: TreniRepository, onOpenTrain: (TrainRef) -> Unit) {
     var stationQuery by remember(number) { mutableStateOf("") }
     var selected by remember(number) { mutableStateOf<Station?>(null) }
+    val context = LocalContext.current
+    val catalogue = remember { StationCatalogue(context) }
     val stationText = stationQuery.trim()
     val stations = rememberLoad(stationText, selected) {
         if (selected != null || stationText.length < 2) emptyList() else {
             delay(300)
-            repo.searchStations(stationText)
+            repo.searchStations(stationText, catalogue.namesByCode())
         }
     }
     val matches = rememberLoad(number, selected) {

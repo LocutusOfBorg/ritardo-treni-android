@@ -36,6 +36,17 @@ fun parseStationCatalogue(csv: String): ParsedStationCatalogue {
     return ParsedStationCatalogue(names, located)
 }
 
+fun mergeStationSearchResults(query: String, online: List<Station>, namesByCode: Map<String, String>): List<Station> {
+    val wanted = comparableName(query)
+    if (wanted.isEmpty()) return online
+    val matches = namesByCode.asSequence()
+        .filter { (_, name) -> comparableName(name).contains(wanted) }
+        .map { (code, name) -> Station(name, code) }
+        .sortedBy { it.name }
+        .toList()
+    return (online + matches).distinctBy { it.code }
+}
+
 /** The [limit] stations closest to [from], nearest first. */
 fun nearestStations(catalogue: List<LocatedStation>, from: GeoPoint, limit: Int): List<NearbyStation> =
     catalogue.map { NearbyStation(it.station, distanceKm(from, it.location)) }

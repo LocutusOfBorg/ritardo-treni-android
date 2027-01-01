@@ -16,6 +16,7 @@ import it.trenilive.domain.TrainStop
 import it.trenilive.domain.distanceKm
 import it.trenilive.domain.comparableName
 import it.trenilive.domain.catalogueLocationForNameOnly
+import it.trenilive.domain.mergeStationSearchResults
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -50,7 +51,8 @@ class TreniRepository(
     /** When each train's origin was last looked up without a result, in epoch millis. */
     private val italoOriginMisses = ConcurrentHashMap<String, Long>()
 
-    suspend fun searchStations(query: String): List<Station> = viaggiaTreno.searchStations(query)
+    suspend fun searchStations(query: String, namesByCode: Map<String, String>): List<Station> =
+        mergeStationSearchResults(query, viaggiaTreno.searchStations(query), namesByCode)
 
     suspend fun news(): List<NewsItem> = viaggiaTreno.news()
 

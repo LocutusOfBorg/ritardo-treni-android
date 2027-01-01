@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Find stations by any part of their name, including Torino Lingotto when searching for Lingotto.
+
 ## 0.58 (versionCode 58)
 
 - Use consistently sized action icons in the train details and map headers.
