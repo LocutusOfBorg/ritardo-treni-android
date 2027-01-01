@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.59 (versionCode 59)
 
 - Find stations by any part of their name, including Torino Lingotto when searching for Lingotto.
 
