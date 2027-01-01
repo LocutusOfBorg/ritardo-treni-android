@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Keep the full train number visible in the compact train details header.
+
 ## 0.57 (versionCode 57)
 
 - Place the station-board colour legend in an info button beside departures/arrivals to save vertical space.

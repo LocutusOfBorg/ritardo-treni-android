@@ -321,6 +321,7 @@ fun TrainDetailScreen(
                 onToggleFavourite = onToggleFavourite,
                 isTracked = isTracked,
                 onToggleTracked = onToggleTracked,
+                compact = true,
             )
             when (val s = status) {
                 Load.Loading -> CenteredProgress()

@@ -398,7 +398,7 @@ fun ScreenHeader(
                     style = if (compact) MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp)
                         else MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    maxLines = if (actionsBelowTitle) 2 else 1,
+                    maxLines = if (actionsBelowTitle || compact) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(start = if (onBack == null) 16.dp else 0.dp),
                 )
