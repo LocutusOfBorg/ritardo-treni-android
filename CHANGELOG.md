@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.58 (versionCode 58)
 
 - Use consistently sized action icons in the train details and map headers.
 - Keep the full train number visible in the compact train details header.
