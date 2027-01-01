@@ -23,6 +23,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -130,6 +132,8 @@ fun AutoRefresh(onTick: () -> Unit) {
     }
 }
 
+private val CompactHeaderIconSize = 20.dp
+
 /** The refresh icon turns while [spinning], so the user sees that a reload is running. */
 @Composable
 private fun RefreshIcon(spinning: Boolean, compact: Boolean = false) {
@@ -139,7 +143,7 @@ private fun RefreshIcon(spinning: Boolean, compact: Boolean = false) {
         animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing)),
         label = "refreshAngle",
     )
-    val sized = if (compact) Modifier.size(20.dp) else Modifier
+    val sized = if (compact) Modifier.size(CompactHeaderIconSize) else Modifier
     val modifier = if (spinning) sized.rotate(angle) else sized
     Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.refresh), modifier = modifier)
 }
@@ -338,7 +342,7 @@ fun TrackButton(tracked: Boolean, onClick: () -> Unit, compact: Boolean = false)
             Icons.Default.Notifications,
             contentDescription = stringResource(if (tracked) R.string.track_remove else R.string.track_add),
             tint = if (tracked) Color(0xFFFFB300) else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = if (compact) Modifier.size(20.dp) else Modifier,
+            modifier = if (compact) Modifier.size(CompactHeaderIconSize) else Modifier,
         )
     }
 }
@@ -347,11 +351,17 @@ fun TrackButton(tracked: Boolean, onClick: () -> Unit, compact: Boolean = false)
 @Composable
 fun StarButton(on: Boolean, onClick: () -> Unit, tint: Color? = null, compact: Boolean = false) {
     IconButton(onClick = onClick) {
-        Text(
-            if (on) "★" else "☆",
-            fontSize = if (compact) 20.sp else 24.sp,
-            color = tint ?: if (on) Color(0xFFFFB300) else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        val color = tint ?: if (on) Color(0xFFFFB300) else MaterialTheme.colorScheme.onSurfaceVariant
+        if (compact) {
+            Icon(
+                imageVector = if (on) Icons.Filled.Star else Icons.Outlined.Star,
+                contentDescription = stringResource(if (on) R.string.favourite_remove else R.string.favourite_add),
+                tint = color,
+                modifier = Modifier.size(CompactHeaderIconSize),
+            )
+        } else {
+            Text(if (on) "★" else "☆", fontSize = 24.sp, color = color)
+        }
     }
 }
 
@@ -389,7 +399,7 @@ fun ScreenHeader(
                         Icon(
                             Icons.Default.ArrowBack,
                             contentDescription = stringResource(R.string.back),
-                            modifier = if (compact) Modifier.size(20.dp) else Modifier,
+                            modifier = if (compact) Modifier.size(CompactHeaderIconSize) else Modifier,
                         )
                     }
                 }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Use consistently sized action icons in the train details and map headers.
 - Keep the full train number visible in the compact train details header.
 
 ## 0.57 (versionCode 57)
